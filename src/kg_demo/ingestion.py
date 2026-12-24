@@ -34,7 +34,13 @@ class BronzeTranslator(DagsterDltTranslator):
 
 
 @dlt_assets(
-    dlt_source=sql_database(db_url("SOURCE"), schema="operational", table_names=TABLES),
+    dlt_source=sql_database(
+        db_url("SOURCE"),
+        schema="operational",
+        table_names=TABLES,
+        # Read the table structure when the asset runs, so the code loads without a database.
+        defer_table_reflect=True,
+    ),
     dlt_pipeline=dlt.pipeline(
         pipeline_name="kg_demo",
         pipelines_dir=str(ROOT / "output" / "dlt"),
