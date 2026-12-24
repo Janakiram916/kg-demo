@@ -1,0 +1,19 @@
+sources:
+  - name: bronze
+    schema: bronze
+    description: Raw copies of the operational tables, loaded by dlt.
+    tables:
+      - name: sites
+      - name: buildings
+      - name: storeys
+      - name: spaces
+      - name: materials
+      - name: elements
+
+models:
+  - {name: stg_sites, description: Typed view of the raw sites.}
+  - {name: stg_buildings, description: Typed view of the raw buildings.}
+  - {name: stg_storeys, description: Typed view of the raw storeys.}
+  - {name: stg_spaces, description: Typed view of the raw spaces.}
+  - {name: stg_materials, description: Typed view of the raw materials.}
+  - {name: stg_elements, description: Typed view of the raw building elements.}

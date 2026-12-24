@@ -1,0 +1,12 @@
+# Number of spaces per storey, for each building
+PREFIX bot: <https://w3id.org/bot#>
+PREFIX demo: <https://example.org/demo#>
+
+SELECT ?building ?buildingName ?storeyName (COUNT(?space) AS ?spaces) WHERE {
+    ?building a bot:Building ; bot:hasStorey ?storey .
+    ?storey demo:name ?storeyName .
+    OPTIONAL { ?building demo:name ?buildingName }
+    OPTIONAL { ?storey bot:hasSpace ?space }
+}
+GROUP BY ?building ?buildingName ?storey ?storeyName
+ORDER BY ?building ?storeyName

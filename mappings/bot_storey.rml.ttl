@@ -1,0 +1,30 @@
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix rml: <http://semweb.mmlab.be/ns/rml#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix bot: <https://w3id.org/bot#> .
+@prefix demo: <https://example.org/demo#> .
+@prefix map: <https://example.org/demo/mapping/> .
+
+map:Storey a rr:TriplesMap ;
+    rml:logicalSource [ rr:tableName "gold.bot_storey" ] ;
+    rr:subjectMap [
+        rr:template "https://example.org/demo/data/storey/{id}" ;
+        rr:class bot:Storey
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate demo:name ;
+        rr:objectMap [ rml:reference "name" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate demo:elevation ;
+        rr:objectMap [ rml:reference "elevation" ; rr:datatype xsd:decimal ]
+    ] .
+
+# The parent points to the child. A missing building_id yields no triple, so gaps stay visible.
+map:StoreyParent a rr:TriplesMap ;
+    rml:logicalSource [ rr:tableName "gold.bot_storey" ] ;
+    rr:subjectMap [ rr:template "https://example.org/demo/data/building/{building_id}" ] ;
+    rr:predicateObjectMap [
+        rr:predicate bot:hasStorey ;
+        rr:objectMap [ rr:template "https://example.org/demo/data/storey/{id}" ]
+    ] .

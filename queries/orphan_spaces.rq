@@ -1,0 +1,12 @@
+# Spaces that no zone contains (bot:containsZone is inferred from bot:hasSpace)
+PREFIX bot: <https://w3id.org/bot#>
+PREFIX demo: <https://example.org/demo#>
+
+SELECT ?space ?name ?area ?score (COUNT(?element) AS ?elements) WHERE {
+    ?space a bot:Space ; demo:name ?name ; demo:qualityScore ?score .
+    FILTER NOT EXISTS { ?zone bot:containsZone ?space }
+    OPTIONAL { ?space demo:area ?area }
+    OPTIONAL { ?space bot:containsElement ?element }
+}
+GROUP BY ?space ?name ?area ?score
+ORDER BY ?space

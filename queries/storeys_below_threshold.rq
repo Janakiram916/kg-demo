@@ -1,0 +1,11 @@
+# Storeys whose aggregate quality score is below 0.8
+PREFIX bot: <https://w3id.org/bot#>
+PREFIX demo: <https://example.org/demo#>
+
+SELECT ?storey ?storeyName ?buildingName ?aggregateScore WHERE {
+    ?storey a bot:Storey ; demo:name ?storeyName ; demo:aggregateQualityScore ?aggregateScore .
+    FILTER (?aggregateScore < 0.8)
+    ?building bot:hasStorey ?storey .
+    OPTIONAL { ?building demo:name ?buildingName }
+}
+ORDER BY ?aggregateScore

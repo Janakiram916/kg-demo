@@ -1,0 +1,66 @@
+@prefix demo: <https://example.org/demo#> .
+@prefix bot: <https://w3id.org/bot#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/demo> a owl:Ontology ;
+    rdfs:label "Demo extension of BOT"@en ;
+    rdfs:comment "Attributes and quality metadata that the Building Topology Ontology does not cover."@en ;
+    owl:imports <https://w3id.org/bot> ;
+    owl:versionInfo "0.1.0" .
+
+demo:Entity a owl:Class ;
+    rdfs:label "Entity"@en ;
+    rdfs:comment "Anything this demo describes and scores: a zone or a building element."@en ;
+    owl:unionOf ( bot:Zone bot:Element ) .
+
+# As a kind of rdfs:label, names are also what tools such as GraphDB show for a node.
+demo:name a owl:DatatypeProperty ;
+    rdfs:subPropertyOf rdfs:label ;
+    rdfs:label "name"@en ;
+    rdfs:comment "Human-readable name or label, as recorded in the source system."@en ;
+    rdfs:domain demo:Entity ;
+    rdfs:range xsd:string .
+
+demo:elevation a owl:DatatypeProperty ;
+    rdfs:label "elevation"@en ;
+    rdfs:comment "Height of the storey floor above ground level, in metres."@en ;
+    rdfs:domain bot:Storey ;
+    rdfs:range xsd:decimal .
+
+demo:area a owl:DatatypeProperty ;
+    rdfs:label "area"@en ;
+    rdfs:comment "Floor area of the space, in square metres."@en ;
+    rdfs:domain bot:Space ;
+    rdfs:range xsd:decimal .
+
+demo:elementType a owl:DatatypeProperty ;
+    rdfs:label "element type"@en ;
+    rdfs:comment "Kind of building element: wall, slab, window or door."@en ;
+    rdfs:domain bot:Element ;
+    rdfs:range xsd:string .
+
+demo:material a owl:DatatypeProperty ;
+    rdfs:label "material"@en ;
+    rdfs:comment "Name of the element's main material."@en ;
+    rdfs:domain bot:Element ;
+    rdfs:range xsd:string .
+
+demo:qualityScore a owl:DatatypeProperty ;
+    rdfs:label "quality score"@en ;
+    rdfs:comment "Share of the weighted SHACL constraints the entity itself meets, from 0 to 1."@en ;
+    rdfs:domain demo:Entity ;
+    rdfs:range xsd:decimal .
+
+demo:aggregateQualityScore a owl:DatatypeProperty ;
+    rdfs:label "aggregate quality score"@en ;
+    rdfs:comment "Quality score pooled over a storey or building and everything inside it, from 0 to 1."@en ;
+    rdfs:domain bot:Zone ;
+    rdfs:range xsd:decimal .
+
+demo:validatedAt a owl:DatatypeProperty ;
+    rdfs:label "validated at"@en ;
+    rdfs:comment "Time of the SHACL validation that produced the quality score."@en ;
+    rdfs:domain demo:Entity ;
+    rdfs:range xsd:dateTime .

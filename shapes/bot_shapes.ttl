@@ -1,0 +1,175 @@
+# Quality expectations per BOT class. They describe the data; they never block publishing.
+#   sh:Violation = structural problem    sh:Warning = completeness or labelling gap
+# Each property shape becomes one quality check, named after the shape.
+
+@prefix : <https://example.org/demo/shapes#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix bot: <https://w3id.org/bot#> .
+@prefix demo: <https://example.org/demo#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/demo/shapes> a owl:Ontology ;
+    rdfs:label "Demo quality shapes"@en ;
+    sh:declare
+        [ sh:prefix "bot" ; sh:namespace "https://w3id.org/bot#"^^xsd:anyURI ] ,
+        [ sh:prefix "demo" ; sh:namespace "https://example.org/demo#"^^xsd:anyURI ] .
+
+### Site
+
+:Site a sh:NodeShape ;
+    rdfs:label "Site" ;
+    sh:targetClass bot:Site ;
+    sh:property :SiteName .
+
+:SiteName a sh:PropertyShape ;
+    sh:name "Site has a name" ;
+    sh:path demo:name ;
+    sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "The site has no name." .
+
+### Building
+
+:Building a sh:NodeShape ;
+    rdfs:label "Building" ;
+    sh:targetClass bot:Building ;
+    sh:property :BuildingInSite, :BuildingName .
+
+:BuildingInSite a sh:PropertyShape ;
+    sh:name "Building is in exactly one site" ;
+    sh:path [ sh:inversePath bot:hasBuilding ] ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class bot:Site ;
+    sh:severity sh:Violation ;
+    sh:message "The building must belong to exactly one site." .
+
+:BuildingName a sh:PropertyShape ;
+    sh:name "Building has a name" ;
+    sh:path demo:name ;
+    sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "The building has no name." .
+
+### Storey
+
+:Storey a sh:NodeShape ;
+    rdfs:label "Storey" ;
+    sh:targetClass bot:Storey ;
+    sh:property :StoreyInBuilding, :StoreyElevationDatatype, :StoreyName, :StoreyElevation .
+
+:StoreyInBuilding a sh:PropertyShape ;
+    sh:name "Storey is in exactly one building" ;
+    sh:path [ sh:inversePath bot:hasStorey ] ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class bot:Building ;
+    sh:severity sh:Violation ;
+    sh:message "The storey must belong to exactly one building." .
+
+:StoreyElevationDatatype a sh:PropertyShape ;
+    sh:name "Storey elevation is a decimal" ;
+    sh:path demo:elevation ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation ;
+    sh:message "The storey elevation must be a single decimal number." .
+
+:StoreyName a sh:PropertyShape ;
+    sh:name "Storey has a name" ;
+    sh:path demo:name ;
+    sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "The storey has no name." .
+
+:StoreyElevation a sh:PropertyShape ;
+    sh:name "Storey has an elevation" ;
+    sh:path demo:elevation ;
+    sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "The storey has no elevation." .
+
+### Space
+
+:Space a sh:NodeShape ;
+    rdfs:label "Space" ;
+    sh:targetClass bot:Space ;
+    sh:property :SpaceInStorey, :SpaceAreaPositive, :SpaceArea, :SpaceNameUnique .
+
+:SpaceInStorey a sh:PropertyShape ;
+    sh:name "Space is in exactly one storey" ;
+    sh:path [ sh:inversePath bot:hasSpace ] ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class bot:Storey ;
+    sh:severity sh:Violation ;
+    sh:message "The space must belong to exactly one storey." .
+
+:SpaceAreaPositive a sh:PropertyShape ;
+    sh:name "Space area is a positive decimal" ;
+    sh:path demo:area ;
+    sh:datatype xsd:decimal ;
+    sh:minExclusive 0 ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation ;
+    sh:message "The space area must be a single decimal number above 0." .
+
+:SpaceArea a sh:PropertyShape ;
+    sh:name "Space has an area" ;
+    sh:path demo:area ;
+    sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "The space has no area." .
+
+:SpaceNameUnique a sh:PropertyShape ;
+    sh:name "Space label is unique in its storey" ;
+    sh:path demo:name ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Another space in the same storey has the same label." ;
+        sh:prefixes <https://example.org/demo/shapes> ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                ?storey bot:hasSpace $this , ?other .
+                $this $PATH ?value .
+                ?other $PATH ?value .
+                FILTER (?other != $this)
+            }
+        """ ;
+    ] ;
+    sh:message "Another space in the same storey has the same label." .
+
+### Element
+
+:Element a sh:NodeShape ;
+    rdfs:label "Element" ;
+    sh:targetClass bot:Element ;
+    sh:property :ElementInSpace, :ElementType, :ElementMaterial .
+
+:ElementInSpace a sh:PropertyShape ;
+    sh:name "Element is in exactly one space" ;
+    sh:path [ sh:inversePath bot:containsElement ] ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class bot:Space ;
+    sh:severity sh:Violation ;
+    sh:message "The element must belong to exactly one space." .
+
+:ElementType a sh:PropertyShape ;
+    sh:name "Element type is valid" ;
+    sh:path demo:elementType ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( "wall" "slab" "window" "door" ) ;
+    sh:severity sh:Violation ;
+    sh:message "The element type must be wall, slab, window or door." .
+
+:ElementMaterial a sh:PropertyShape ;
+    sh:name "Element has a material" ;
+    sh:path demo:material ;
+    sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "The element has no material." .

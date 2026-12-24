@@ -1,0 +1,10 @@
+name: kg_demo
+version: "1.0"
+profile: kg_demo
+
+models:
+  kg_demo:
+    +persist_docs: {relation: true, columns: true}
+    bronze: {+schema: bronze, +materialized: view}
+    silver: {+schema: silver, +materialized: table}
+    gold: {+schema: gold, +materialized: table}

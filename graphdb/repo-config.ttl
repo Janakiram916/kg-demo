@@ -1,0 +1,27 @@
+# GraphDB repository for the demo. Based on the sample in the GraphDB 10.8 documentation;
+# parameters that are left out use GraphDB's defaults.
+#
+# Ruleset "rdfsplus-optimized": covers BOT's subproperties and the transitive bot:containsZone, so
+# "site contains space" is inferred. Full OWL reasoning would cost more and is not needed here.
+
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rep: <http://www.openrdf.org/config/repository#> .
+@prefix sr: <http://www.openrdf.org/config/repository/sail#> .
+@prefix sail: <http://www.openrdf.org/config/sail#> .
+@prefix graphdb: <http://www.ontotext.com/config/graphdb#> .
+
+[] a rep:Repository ;
+    rep:repositoryID "bot-demo" ;
+    rdfs:label "BOT knowledge graph demo" ;
+    rep:repositoryImpl [
+        rep:repositoryType "graphdb:SailRepository" ;
+        sr:sailImpl [
+            sail:sailType "graphdb:Sail" ;
+            graphdb:ruleset "rdfsplus-optimized" ;
+            graphdb:disable-sameAs "true" ;
+            graphdb:enable-context-index "true" ;
+            graphdb:base-URL "https://example.org/demo#" ;
+            graphdb:repository-type "file-repository" ;
+            graphdb:storage-folder "storage"
+        ]
+    ] .

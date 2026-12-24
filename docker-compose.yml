@@ -1,0 +1,111 @@
+name: kg-demo
+
+services:
+  source-db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: ${SOURCE_DB_NAME:?}
+      POSTGRES_USER: ${SOURCE_DB_USER:?}
+      POSTGRES_PASSWORD: ${SOURCE_DB_PASSWORD:?}
+    ports: ["127.0.0.1:${SOURCE_DB_PORT:?}:5432"]
+    volumes: [source-data:/var/lib/postgresql/data]
+    healthcheck: &pg-health
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  warehouse-db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: ${WAREHOUSE_DB_NAME:?}
+      POSTGRES_USER: ${WAREHOUSE_DB_USER:?}
+      POSTGRES_PASSWORD: ${WAREHOUSE_DB_PASSWORD:?}
+    ports: ["127.0.0.1:${WAREHOUSE_DB_PORT:?}:5432"]
+    volumes: [warehouse-data:/var/lib/postgresql/data]
+    healthcheck: *pg-health
+
+  # 10.8 is the last release line whose Free edition needs no licence file.
+  graphdb:
+    image: ontotext/graphdb:10.8.14
+    environment:
+      GDB_HEAP_SIZE: 1g
+    ports: ["127.0.0.1:${GRAPHDB_PORT:?}:7200"]
+    volumes: [graphdb-data:/opt/graphdb/home]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:7200/rest/repositories > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # OpenMetadata, trimmed from the official 2.1.2 docker-compose-postgres.yml.
+  # The Airflow ingestion container is left out: Dagster runs the ingestion.
+  om-db:
+    image: docker.getcollate.io/openmetadata/postgresql:2.1.2
+    command: "--work_mem=10MB"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    volumes: [om-db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "psql -h 127.0.0.1 -U postgres -tAc 'select 1' -d openmetadata_db"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  om-search:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.3.0
+    environment:
+      discovery.type: single-node
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+      xpack.security.enabled: "false"
+    volumes: [om-search-data:/usr/share/elasticsearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s'"]
+      interval: 5s
+      timeout: 10s
+      retries: 40
+
+  om-migrate:
+    image: docker.getcollate.io/openmetadata/server:2.1.2
+    command: ./bootstrap/openmetadata-ops.sh migrate
+    environment: &om-env
+      DB_DRIVER_CLASS: org.postgresql.Driver
+      DB_SCHEME: postgresql
+      DB_PARAMS: allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      DB_HOST: om-db
+      DB_PORT: "5432"
+      DB_USER: openmetadata_user
+      DB_USER_PASSWORD: openmetadata_password
+      OM_DATABASE: openmetadata_db
+      SEARCH_TYPE: elasticsearch
+      ELASTICSEARCH_HOST: om-search
+      ELASTICSEARCH_PORT: "9200"
+      ELASTICSEARCH_SCHEME: http
+      AUTHENTICATION_PROVIDER: basic
+      PIPELINE_SERVICE_CLIENT_ENABLED: "false"
+      OPENMETADATA_HEAP_OPTS: -Xmx1G -Xms1G
+    depends_on:
+      om-db: {condition: service_healthy}
+      om-search: {condition: service_healthy}
+
+  openmetadata:
+    image: docker.getcollate.io/openmetadata/server:2.1.2
+    environment: *om-env
+    ports: ["127.0.0.1:${OPENMETADATA_PORT:?}:8585"]
+    depends_on:
+      om-db: {condition: service_healthy}
+      om-search: {condition: service_healthy}
+      om-migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8586/healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  source-data:
+  warehouse-data:
+  graphdb-data:
+  om-db-data:
+  om-search-data:

@@ -1,0 +1,57 @@
+[project]
+name = "kg-demo"
+version = "0.1.0"
+description = "Demo pipeline: Postgres to a BOT knowledge graph with transparent data quality"
+requires-python = "==3.12.*"
+dependencies = [
+    "dagster==1.13.35",
+    "dagster-webserver==1.13.35",
+    "dagster-dbt==0.29.35",
+    "dagster-dlt==0.29.35",
+    "dbt-core==1.12.8",
+    "dbt-postgres==1.11.0",
+    "dlt[postgres,sql-database]==1.34.0",
+    "morph-kgc==2.11.0",
+    "rdflib==7.6.0",
+    "pyshacl==0.40.2",
+    "openmetadata-ingestion[postgres,dbt]==2.1.2.0",
+    "psycopg2-binary==2.9.13",
+    "python-dotenv>=1.2",
+    "requests>=2.32",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.8", "mypy==2.5.0", "types-requests", "types-psycopg2"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kg_demo"]
+
+[tool.uv]
+# Only Windows is supported, so only Windows needs to resolve.
+environments = ["sys_platform == 'win32'"]
+# OpenMetadata pins sqlglot 29.0.1, for which its optional C accelerator has no Windows wheel.
+# The marker is never true, which drops the accelerator; sqlglot then runs in pure Python.
+override-dependencies = ["sqlglotc ; sys_platform == 'never'"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests"]
+ignore_missing_imports = true
+check_untyped_defs = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning:rdflib", "ignore::UserWarning:_pytest"]
+markers = ["integration: needs the Docker services from `make up`"]

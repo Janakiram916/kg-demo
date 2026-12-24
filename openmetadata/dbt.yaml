@@ -1,0 +1,22 @@
+# Adds dbt descriptions, lineage and test results to the warehouse tables.
+source:
+  type: dbt
+  serviceName: warehouse_postgres
+  sourceConfig:
+    config:
+      type: DBT
+      dbtConfigSource:
+        dbtConfigType: local
+        dbtManifestFilePath: ${DBT_ARTIFACTS}/manifest.json
+        dbtCatalogFilePath: ${DBT_ARTIFACTS}/catalog.json
+        dbtRunResultsFilePath: ${DBT_ARTIFACTS}/run_results.json
+      dbtUpdateDescriptions: true
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: ${OM_API}
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

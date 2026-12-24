@@ -1,0 +1,11 @@
+# The 20 entities with the lowest quality score
+PREFIX bot: <https://w3id.org/bot#>
+PREFIX demo: <https://example.org/demo#>
+
+SELECT ?entity ?class ?name ?score WHERE {
+    VALUES ?class { bot:Site bot:Building bot:Storey bot:Space bot:Element }
+    ?entity a ?class ; demo:qualityScore ?score .
+    OPTIONAL { ?entity demo:name ?name }
+}
+ORDER BY ?score ?entity
+LIMIT 20

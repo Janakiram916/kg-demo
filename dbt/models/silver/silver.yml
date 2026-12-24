@@ -1,0 +1,60 @@
+# Keys must hold (severity error). Known gaps in the source only warn: rows are never dropped.
+models:
+  - name: sites
+    description: Cleaned sites, one row per id.
+    columns:
+      - {name: id, data_tests: [unique, not_null]}
+      - {name: name, data_tests: [{not_null: {config: {severity: warn}}}]}
+
+  - name: buildings
+    description: Cleaned buildings, one row per id. Names can be missing.
+    columns:
+      - {name: id, data_tests: [unique, not_null]}
+      - name: site_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('sites'), field: id}}
+      - {name: name, data_tests: [{not_null: {config: {severity: warn}}}]}
+
+  - name: storeys
+    description: Cleaned storeys, one row per id. Elevations can be missing.
+    columns:
+      - {name: id, data_tests: [unique, not_null]}
+      - name: building_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('buildings'), field: id}}
+      - {name: elevation, data_tests: [{not_null: {config: {severity: warn}}}]}
+
+  - name: spaces
+    description: Cleaned spaces, one row per id. Includes orphans and implausible areas.
+    columns:
+      - {name: id, data_tests: [unique, not_null]}
+      - name: storey_id
+        data_tests:
+          - not_null: {config: {severity: warn}}
+          - relationships: {arguments: {to: ref('storeys'), field: id}}
+      - {name: area, data_tests: [{not_null: {config: {severity: warn}}}]}
+
+  - name: materials
+    description: Cleaned materials, one row per id.
+    columns:
+      - {name: id, data_tests: [unique, not_null]}
+
+  - name: elements
+    description: Cleaned building elements, one row per id. Types can be invalid.
+    columns:
+      - {name: id, data_tests: [unique, not_null]}
+      - name: space_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('spaces'), field: id}}
+      - name: element_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [wall, slab, window, door]}
+              config: {severity: warn}
+      - name: material_id
+        data_tests:
+          - not_null: {config: {severity: warn}}
+          - relationships: {arguments: {to: ref('materials'), field: id}}

@@ -1,0 +1,38 @@
+models:
+  - name: bot_site
+    description: One row per site. Maps to the BOT class bot:Site (https://w3id.org/bot#Site).
+    columns:
+      - {name: id, description: Stable key used in the entity IRI., data_tests: [unique, not_null]}
+      - {name: name, description: Site name (demo:name).}
+
+  - name: bot_building
+    description: One row per building. Maps to the BOT class bot:Building (https://w3id.org/bot#Building).
+    columns:
+      - {name: id, description: Stable key used in the entity IRI., data_tests: [unique, not_null]}
+      - {name: site_id, description: Parent site (bot:hasBuilding).}
+      - {name: name, description: Building name (demo:name). Can be missing.}
+
+  - name: bot_storey
+    description: One row per storey. Maps to the BOT class bot:Storey (https://w3id.org/bot#Storey).
+    columns:
+      - {name: id, description: Stable key used in the entity IRI., data_tests: [unique, not_null]}
+      - {name: building_id, description: Parent building (bot:hasStorey).}
+      - {name: name, description: Storey name (demo:name).}
+      - {name: elevation, description: Height above ground in metres (demo:elevation). Can be missing.}
+
+  - name: bot_space
+    description: One row per space. Maps to the BOT class bot:Space (https://w3id.org/bot#Space).
+    columns:
+      - {name: id, description: Stable key used in the entity IRI., data_tests: [unique, not_null]}
+      - {name: storey_id, description: Parent storey (bot:hasSpace). Missing for orphan spaces.}
+      - {name: name, description: Space label (demo:name). Should be unique within a storey.}
+      - {name: area, description: Floor area in square metres (demo:area). Can be missing or negative.}
+
+  - name: bot_element
+    description: One row per building element. Maps to the BOT class bot:Element (https://w3id.org/bot#Element).
+    columns:
+      - {name: id, description: Stable key used in the entity IRI., data_tests: [unique, not_null]}
+      - {name: space_id, description: Space that contains the element (bot:containsElement).}
+      - {name: name, description: Element name (demo:name).}
+      - {name: element_type, description: "wall, slab, window or door (demo:elementType). Can be invalid."}
+      - {name: material_name, description: Material name (demo:material). Can be missing.}

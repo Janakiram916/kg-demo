@@ -1,0 +1,11 @@
+# Elements without a material, and where they are
+PREFIX bot: <https://w3id.org/bot#>
+PREFIX demo: <https://example.org/demo#>
+
+SELECT ?element ?elementName ?type ?storey WHERE {
+    ?element a bot:Element ; demo:name ?elementName ; demo:elementType ?type .
+    FILTER NOT EXISTS { ?element demo:material ?material }
+    ?space bot:containsElement ?element .
+    OPTIONAL { ?storey bot:hasSpace ?space }
+}
+ORDER BY ?storey ?elementName

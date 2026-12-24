@@ -1,0 +1,28 @@
+# Catalogs the warehouse Postgres. ${...} values come from .env; OM_TOKEN is fetched at run time.
+source:
+  type: postgres
+  serviceName: warehouse_postgres
+  serviceConnection:
+    config:
+      type: Postgres
+      hostPort: ${WAREHOUSE_DB_HOST}:${WAREHOUSE_DB_PORT}
+      username: ${WAREHOUSE_DB_USER}
+      authType:
+        password: ${WAREHOUSE_DB_PASSWORD}
+      database: ${WAREHOUSE_DB_NAME}
+  sourceConfig:
+    config:
+      type: DatabaseMetadata
+      schemaFilterPattern:
+        includes: ["^bronze$", "^silver$", "^gold$", "^quality$"]
+      tableFilterPattern:
+        excludes: ["^_dlt_.*"]
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: ${OM_API}
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

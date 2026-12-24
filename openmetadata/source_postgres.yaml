@@ -1,0 +1,26 @@
+# Catalogs the source Postgres. ${...} values come from .env; OM_TOKEN is fetched at run time.
+source:
+  type: postgres
+  serviceName: source_postgres
+  serviceConnection:
+    config:
+      type: Postgres
+      hostPort: ${SOURCE_DB_HOST}:${SOURCE_DB_PORT}
+      username: ${SOURCE_DB_USER}
+      authType:
+        password: ${SOURCE_DB_PASSWORD}
+      database: ${SOURCE_DB_NAME}
+  sourceConfig:
+    config:
+      type: DatabaseMetadata
+      schemaFilterPattern:
+        includes: ["^operational$"]
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: ${OM_API}
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}
