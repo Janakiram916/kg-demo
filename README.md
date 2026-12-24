@@ -154,7 +154,9 @@ inside it, taken together. Orphan spaces have no storey, so they do not count to
 | An OpenMetadata step fails | Read the log in `output/openmetadata/`. |
 | OpenMetadata shows a SHACL *Warning* as *Failed* | Expected: it has no warning status. The result message starts with the severity. |
 
-## Credits
+## Licence and credits
+
+The code is available under the [MIT licence](LICENSE).
 
 `ontology/bot.ttl` is the Building Topology Ontology 0.3.2 by the W3C Linked Building Data Community
 Group, included unchanged under a Creative Commons Attribution licence.
