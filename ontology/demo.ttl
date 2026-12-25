@@ -17,7 +17,7 @@ demo:Entity a owl:Class ;
 
 demo:hasId a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "has id"@en ;
-    rdfs:comment "UUID of the entity in the source system. It is also the last part of the IRI."@en ;
+    rdfs:comment "UUID of the entity in the source system, without dashes. It is also the last part of the IRI."@en ;
     rdfs:domain demo:Entity ;
     rdfs:range xsd:string .
 

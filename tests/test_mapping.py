@@ -12,20 +12,20 @@ from kg_demo.settings import connect, db_url
 
 DATA = Namespace("https://example.org/demo/data/")
 DATABASE = "kg_demo_test"
-SITE, BUILDING, STOREY, SPACE, ELEMENT = (str(UUID(int=n)) for n in range(1, 6))
+SITE, BUILDING, STOREY, SPACE, ELEMENT = (UUID(int=n).hex for n in range(1, 6))
 TINY_GOLD = f"""
 create schema gold;
-create table gold.bot_site as select '{SITE}'::uuid as id, 'Site A' as name;
+create table gold.bot_site as select '{SITE}' as id, 'Site A' as name;
 create table gold.bot_building as
-    select '{BUILDING}'::uuid as id, '{SITE}'::uuid as site_id, 'House' as name;
+    select '{BUILDING}' as id, '{SITE}' as site_id, 'House' as name;
 create table gold.bot_storey as
-    select '{STOREY}'::uuid as id, '{BUILDING}'::uuid as building_id, 'Level 0' as name,
+    select '{STOREY}' as id, '{BUILDING}' as building_id, 'Level 0' as name,
            0.00::numeric(6, 2) as elevation;
 create table gold.bot_space as
-    select '{SPACE}'::uuid as id, '{STOREY}'::uuid as storey_id, 'Office' as name,
+    select '{SPACE}' as id, '{STOREY}' as storey_id, 'Office' as name,
            12.50::numeric(8, 2) as area;
 create table gold.bot_element as
-    select '{ELEMENT}'::uuid as id, '{SPACE}'::uuid as space_id, 'Wall 1' as name,
+    select '{ELEMENT}' as id, '{SPACE}' as space_id, 'Wall 1' as name,
            'wall' as element_type, 'Brick' as material_name;
 """
 

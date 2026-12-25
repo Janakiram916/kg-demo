@@ -58,6 +58,7 @@ Changing one step often affects others:
 ## Pitfalls already solved
 
 - **Only Windows is supported.** `uv.lock` resolves for Windows only.
+- Ids are UUIDs without dashes, stored as `text`. Do not cast them to `uuid`: Postgres then adds the dashes.
 - Use `127.0.0.1`, not `localhost`, for Postgres: `localhost` costs 2 seconds per connection.
 - GraphDB stays on 10.8: from version 11 on, even the Free edition needs a licence file.
 - The GraphDB port is 7201, because 7200 is often taken by another instance. Leave that one alone.

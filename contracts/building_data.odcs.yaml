@@ -20,9 +20,9 @@ schema:
     description: Sites that meet the contract.
     properties:
       - name: id
-        description: Stable UUID, also used in the entity IRI.
+        description: Stable UUID without dashes, also used in the entity IRI.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         primaryKey: true
         required: true
         unique: true
@@ -43,9 +43,9 @@ schema:
     description: Buildings that meet the contract.
     properties:
       - name: id
-        description: Stable UUID, also used in the entity IRI.
+        description: Stable UUID without dashes, also used in the entity IRI.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         primaryKey: true
         required: true
         unique: true
@@ -57,7 +57,7 @@ schema:
       - name: site_id
         description: Site the building belongs to.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         required: true
         relationships:
           - {type: foreignKey, to: sites.id}
@@ -69,9 +69,9 @@ schema:
     description: Storeys that meet the contract.
     properties:
       - name: id
-        description: Stable UUID, also used in the entity IRI.
+        description: Stable UUID without dashes, also used in the entity IRI.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         primaryKey: true
         required: true
         unique: true
@@ -83,7 +83,7 @@ schema:
       - name: building_id
         description: Building the storey belongs to.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         required: true
         relationships:
           - {type: foreignKey, to: buildings.id}
@@ -100,9 +100,9 @@ schema:
     description: Spaces that meet the contract.
     properties:
       - name: id
-        description: Stable UUID, also used in the entity IRI.
+        description: Stable UUID without dashes, also used in the entity IRI.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         primaryKey: true
         required: true
         unique: true
@@ -114,7 +114,7 @@ schema:
       - name: storey_id
         description: Storey the space belongs to.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         required: true
         relationships:
           - {type: foreignKey, to: storeys.id}
@@ -141,9 +141,9 @@ schema:
     description: Materials that meet the contract.
     properties:
       - name: id
-        description: Stable UUID, also used in the entity IRI.
+        description: Stable UUID without dashes, also used in the entity IRI.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         primaryKey: true
         required: true
         unique: true
@@ -160,9 +160,9 @@ schema:
     description: Building elements that meet the contract.
     properties:
       - name: id
-        description: Stable UUID, also used in the entity IRI.
+        description: Stable UUID without dashes, also used in the entity IRI.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         primaryKey: true
         required: true
         unique: true
@@ -174,7 +174,7 @@ schema:
       - name: space_id
         description: Space that contains the element.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         required: true
         relationships:
           - {type: foreignKey, to: spaces.id}
@@ -194,7 +194,7 @@ schema:
       - name: material_id
         description: Main material of the element.
         logicalType: string
-        physicalType: uuid
+        physicalType: text
         required: true
         relationships:
           - {type: foreignKey, to: materials.id}

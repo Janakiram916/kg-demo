@@ -5,8 +5,8 @@ with latest as (
 
 cleaned as (
     select
-        id::uuid as id,
-        site_id::uuid as site_id,
+        id::text as id,
+        site_id::text as site_id,
         nullif(trim(name), '') as name
     from latest
 )

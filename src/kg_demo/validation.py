@@ -93,7 +93,7 @@ def gold_ids() -> dict[str, set[str]]:
     with connect("WAREHOUSE") as conn, conn.cursor() as cur:
         ids = {}
         for entity_type in ENTITY_TYPES:
-            cur.execute(f"select id::text from gold.bot_{entity_type}")
+            cur.execute(f"select id from gold.bot_{entity_type}")
             ids[entity_type] = {entity_id for (entity_id,) in cur.fetchall()}
     conn.close()
     return ids

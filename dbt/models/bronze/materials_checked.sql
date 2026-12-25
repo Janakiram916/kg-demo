@@ -4,7 +4,7 @@ with latest as (
 
 cleaned as (
     select
-        id::uuid as id,
+        id::text as id,
         nullif(trim(name), '') as name
     from latest
 )

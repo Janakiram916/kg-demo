@@ -51,7 +51,7 @@ def test_uuids_are_unique_and_references_still_resolve() -> None:
 def test_uuids_never_change() -> None:
     row = with_uuids("spaces", {"id": 7, "storey_id": None, "name": "Office"})
     assert row == {
-        "id": "cc4ad9a8-99e3-5c06-a083-f23f64350c6e",
+        "id": "cc4ad9a899e35c06a083f23f64350c6e",
         "storey_id": None,
         "name": "Office",
     }

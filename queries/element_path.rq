@@ -3,7 +3,7 @@ PREFIX bot: <https://w3id.org/bot#>
 PREFIX demo: <https://example.org/demo#>
 
 SELECT ?siteName ?buildingName ?storeyName ?spaceName ?elementName WHERE {
-    ?element demo:hasId "0d73e32b-a1d0-5814-8a56-4685c9401204" ; demo:name ?elementName .
+    ?element demo:hasId "0d73e32ba1d058148a564685c9401204" ; demo:name ?elementName .
     ?site bot:hasBuilding ?building ; demo:name ?siteName .
     ?building bot:hasStorey ?storey .
     ?storey bot:hasSpace ?space ; demo:name ?storeyName .

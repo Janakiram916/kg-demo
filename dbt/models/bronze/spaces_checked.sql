@@ -5,8 +5,8 @@ with latest as (
 
 cleaned as (
     select
-        id::uuid as id,
-        storey_id::uuid as storey_id,
+        id::text as id,
+        storey_id::text as storey_id,
         nullif(trim(name), '') as name,
         area::numeric(8, 2) as area
     from latest

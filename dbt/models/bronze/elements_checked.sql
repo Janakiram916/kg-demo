@@ -6,11 +6,11 @@ with latest as (
 
 cleaned as (
     select
-        id::uuid as id,
-        space_id::uuid as space_id,
+        id::text as id,
+        space_id::text as space_id,
         nullif(trim(name), '') as name,
         lower(nullif(trim(element_type), '')) as element_type,
-        material_id::uuid as material_id
+        material_id::text as material_id
     from latest
 )
 

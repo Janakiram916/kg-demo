@@ -82,7 +82,7 @@ The first `make up` takes about 6 minutes plus the image downloads, mostly to se
 
    ![Rejected rows with their reasons in OpenMetadata](docs/images/openmetadata-rejected-rows.png)
 4. **The graph (1 min).** In GraphDB, choose `bot-demo` and open *Explore → Visual graph* with
-   `https://example.org/demo/data/building/102dc334-58cf-5e2c-a6f4-2c06c815ac3a`. Run
+   `https://example.org/demo/data/building/102dc33458cf5e2ca6f42c06c815ac3a`. Run
    `make query Q=element_path` for the full path from site to element.
 
    ![Maple House with its site, storeys and spaces in GraphDB](docs/images/graphdb-visual-graph.png)
@@ -146,8 +146,9 @@ of the entities that fail, and in Dagster as the check `graph_conforms`.
   often borders two.
 - **morph-kgc reads the gold tables directly**, so the mappings in `mappings/` are the complete
   description of how rows become triples.
-- **UUIDs come from the source** and never change. `demo:hasId` holds the UUID, which is also the last part
-  of the entity's IRI.
+- **UUIDs come from the source** and never change. They are written without dashes and stored as `text`,
+  because the Postgres type `uuid` always adds the dashes. `demo:hasId` holds the UUID, which is also the
+  last part of the entity's IRI.
 - **Both rows of a duplicate label are rejected**, because the data does not say which one is right.
 - **SHACL runs without inference.** Otherwise inferred types could hide a missing link.
 - **GraphDB ruleset `rdfsplus-optimized`.** It infers `bot:containsZone` from BOT's subproperties and

@@ -16,20 +16,20 @@ DDL = """
 drop schema if exists operational cascade;
 create schema operational;
 create table operational.sites (
-    id uuid primary key, name text, city text);
+    id text primary key, name text, city text);
 create table operational.buildings (
-    id uuid primary key, site_id uuid not null references operational.sites, name text);
+    id text primary key, site_id text not null references operational.sites, name text);
 create table operational.storeys (
-    id uuid primary key, building_id uuid not null references operational.buildings,
+    id text primary key, building_id text not null references operational.buildings,
     name text, elevation numeric(6, 2));
 create table operational.spaces (
-    id uuid primary key, storey_id uuid references operational.storeys,
+    id text primary key, storey_id text references operational.storeys,
     name text, area numeric(8, 2));
 create table operational.materials (
-    id uuid primary key, name text not null);
+    id text primary key, name text not null);
 create table operational.elements (
-    id uuid primary key, space_id uuid not null references operational.spaces,
-    name text, element_type text, material_id uuid references operational.materials);
+    id text primary key, space_id text not null references operational.spaces,
+    name text, element_type text, material_id text references operational.materials);
 """
 
 SITES = [("Lindenhof Quarter", "Musterstadt"), ("Harbour Yard", "Beispielhafen")]
@@ -160,8 +160,8 @@ def _inject_issues(data: SeedData, rng: random.Random) -> None:
 
 
 def entity_uuid(entity_type: str, number: int) -> str:
-    """The same entity gets the same UUID on every run."""
-    return str(uuid5(NAMESPACE_URL, f"{DATA_IRI}{entity_type}/{number}"))
+    """The same entity gets the same UUID, written without dashes, on every run."""
+    return uuid5(NAMESPACE_URL, f"{DATA_IRI}{entity_type}/{number}").hex
 
 
 def with_uuids(table: str, row: Row) -> Row:
