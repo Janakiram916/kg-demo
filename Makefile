@@ -28,7 +28,7 @@ parse: .env
 	uv run --env-file .env dbt parse --quiet --project-dir dbt --profiles-dir dbt
 
 demo: seed parse .dagster_home/dagster.yaml
-	uv run dagster job execute -m kg_demo.definitions -j kg_demo_job
+	uv run python -m kg_demo.run
 
 ui: parse .dagster_home/dagster.yaml
 	uv run dagster dev -m kg_demo.definitions

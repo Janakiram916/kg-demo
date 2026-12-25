@@ -26,10 +26,11 @@ flowchart LR
     rdf -->|pySHACL| report[validation report]
     report -->|failures| om[OpenMetadata]
     contract --> om
+    onto[/Ontology/] -->|glossary| om
     wh -->|metadata, dbt results, rejected rows| om
 ```
 
-Dagster runs all of it as one job, `kg_demo_job`.
+Dagster runs all of it as one job, `kg_demo_job`. `make demo` then reports the run to OpenMetadata.
 
 ## Prerequisites
 
@@ -91,6 +92,9 @@ The first `make up` takes about 6 minutes plus the image downloads, mostly to se
    the row count and column statistics. *Lineage* on
    `bot_element` goes back to the bronze tables.
 
+   *Govern → Ontology Explorer* shows the ontology classes as a glossary, and each `gold.bot_*` table is
+   tagged with its class. The *Pipeline Status* section of the home page shows the Dagster runs.
+
    ![The data contract on silver.spaces in OpenMetadata](docs/images/openmetadata-contract.png)
 
    ![Checks on the generated graph in OpenMetadata](docs/images/openmetadata-data-quality.png)
@@ -150,6 +154,15 @@ of the entities that fail, and in Dagster as the check `graph_conforms`.
   transitivity (a site contains its spaces) without the cost of full OWL reasoning.
 - **Reruns are idempotent.** Tables and named graphs are replaced, not appended.
 - **GraphDB 10.8.** From version 11 on, even the Free edition needs a licence file.
+
+## The ontology and the runs in OpenMetadata
+
+GraphDB holds the ontology. OpenMetadata gets a copy of its classes as the glossary *Building ontology*, in
+English only, because it keeps one label per term. Links between classes such as `bot:hasStorey` are not
+part of the copy.
+
+`make demo` reports the last 20 Dagster runs, also when a run fails. Runs started in the Dagster UI appear
+after the next `make demo`.
 
 ## Troubleshooting
 

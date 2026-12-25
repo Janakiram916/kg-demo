@@ -43,6 +43,7 @@ everything held back is kept, with the reason.
 | GraphDB | `publish.py`, `query.py` | `graphdb/`, `queries/` |
 | OpenMetadata | `catalog.py` | `openmetadata/` |
 | Dagster job | `definitions.py` | |
+| Run the job and report runs to OpenMetadata | `run.py` | |
 
 Changing one step often affects others:
 
@@ -65,6 +66,9 @@ Changing one step often affects others:
   without them, because each `_checked` model names its parents in a `depends_on` comment.
 - The OpenMetadata profiler takes row counts from Postgres statistics, so `ANALYZE` must run before it.
   Without it, small tables show -1 rows.
+- The OpenMetadata Dagster connector is not used: it needs the Dagster UI running and stores every step as a
+  separate run. `run.py` reads the run history directly, after the job, so that failed runs are reported too.
+- OpenMetadata keeps one label per glossary term and picks any language, so `catalog.py` sends English only.
 - `sqlglotc` is excluded in `pyproject.toml`: it has no Windows wheel for the sqlglot version that
   OpenMetadata pins.
 - OpenMetadata resolves relative paths against its own package, so dbt artifact paths are absolute.

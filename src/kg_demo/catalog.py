@@ -1,4 +1,4 @@
-"""Publish metadata, profiles, the contract, rejected rows and test results to OpenMetadata."""
+"""Publish metadata, profiles, contract, ontology, rejected rows and test results."""
 
 import base64
 import os
@@ -12,17 +12,18 @@ from urllib.parse import quote
 
 import dagster as dg
 import requests
-from rdflib import Graph
+from rdflib import BNode, Graph, Literal
 
 from kg_demo.contract import CONTRACT_FILE
 from kg_demo.ingestion import TABLES
-from kg_demo.semantic import DATA_FILE, ENTITY_TYPES
+from kg_demo.semantic import BOT, DATA_FILE, DEMO, ENTITY_TYPES, ONTOLOGY_FILES
 from kg_demo.settings import ROOT, connect
 from kg_demo.transformation import ARTIFACTS_DIR
 from kg_demo.validation import REPORT_FILE, REPORT_KEY, GraphCheck, check_graph, gold_ids
 
 TEST_DEFINITION = "shaclConformance"
 SAMPLE_ROWS = 50
+GLOSSARY = "BuildingOntology"
 
 
 class OpenMetadata:
@@ -164,6 +165,56 @@ def openmetadata_contract() -> None:
             data=CONTRACT_FILE.read_bytes(),
             headers={"Content-Type": "application/yaml"},
         )
+
+
+def english_ontology() -> Graph:
+    """BOT and the demo extension, in English only: OpenMetadata keeps one label per term."""
+    graph = Graph()
+    for file in ONTOLOGY_FILES:
+        for s, p, o in Graph().parse(file):
+            other_language = isinstance(o, Literal) and o.language not in (None, "en")
+            if str(s).startswith((BOT, DEMO)) and not other_language and not isinstance(o, BNode):
+                graph.add((s, p, o))
+    return graph
+
+
+@dg.asset(
+    key=["openmetadata", "ontology"],
+    deps=[openmetadata_databases],
+    group_name="catalog",
+    kinds={"openmetadata", "rdf"},
+)
+def openmetadata_ontology() -> dg.MaterializeResult:
+    """The ontology as a glossary, with each gold table linked to the class it describes."""
+    om = OpenMetadata()
+    glossary = om.call(
+        "PUT",
+        "glossaries",
+        {
+            "name": GLOSSARY,
+            "displayName": "Building ontology",
+            "description": "Classes of the Building Topology Ontology (BOT) and the demo "
+            "extension. A copy: the ontology itself is in GraphDB.",
+        },
+    )
+    om.call(
+        "PUT",
+        f"glossaries/name/{GLOSSARY}/importRdf",
+        params={"format": "turtle", "dryRun": "false"},
+        data=english_ontology().serialize(format="turtle", encoding="utf-8"),
+        headers={"Content-Type": "text/turtle"},
+    )
+    found = om.call("GET", "glossaryTerms", params={"glossary": glossary["id"], "limit": 100})
+    terms = {term["name"]: term["id"] for term in found["data"]}
+    for entity_type in ENTITY_TYPES:
+        table_id = om.table_id(warehouse_table(f"gold.bot_{entity_type}"))
+        om.call(
+            "PUT",
+            f"glossaryTerms/{terms[entity_type.title()]}/assets/add",
+            # Without dryRun, OpenMetadata reports success but saves nothing.
+            {"assets": [{"id": table_id, "type": "table"}], "dryRun": False},
+        )
+    return dg.MaterializeResult(metadata={"terms": len(terms)})
 
 
 @dg.asset(

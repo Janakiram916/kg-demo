@@ -1,6 +1,9 @@
 from datetime import UTC, datetime
 
-from kg_demo.catalog import shacl_test_result
+from rdflib import RDFS, Literal
+
+from kg_demo.catalog import english_ontology, shacl_test_result
+from kg_demo.semantic import BOT
 from kg_demo.validation import GraphCheck, Shape
 
 REPORTED_AT = datetime(2026, 1, 1, tzinfo=UTC)
@@ -23,3 +26,8 @@ def test_full_conformance_passes() -> None:
     result = shacl_test_result(GraphCheck(SHAPE, 200, []), REPORTED_AT)
     assert result["testCaseStatus"] == "Success"
     assert result["passedRowsPercentage"] == 100.0
+
+
+def test_ontology_for_the_glossary_is_in_english_only() -> None:
+    labels = list(english_ontology().objects(BOT.Space, RDFS.label))
+    assert labels == [Literal("Space", lang="en")]
