@@ -1,29 +1,32 @@
-# From Postgres to a knowledge graph, with transparent data quality
+# From Postgres to a knowledge graph, filtered by a data contract
 
 A small, fully local demo. It takes synthetic building data from an operational Postgres database and
 publishes it as a knowledge graph based on the [Building Topology Ontology](https://w3id.org/bot) (BOT).
 
-> **The data is not complete, but it is available, and its quality is transparent.**
+> **Only data that meets the contract is published. Everything held back is kept, with the reason.**
 
-The source contains deliberate mistakes. They are never filtered out and never stop the pipeline.
-Instead, SHACL describes them, and the results show up everywhere the data does: in Postgres, in the
-graph, in Dagster and in the OpenMetadata catalog.
+The source contains deliberate mistakes. A data contract in the
+[Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/latest/) (ODCS)
+says what good data looks like. Bronze marks every row with the rules it breaks, silver lets only the
+good rows through, and those continue to the graph. SHACL then checks that the graph was generated correctly.
 
 All names and values are made up.
 
 ```mermaid
 flowchart LR
     src[(Source Postgres)] -->|dlt| bronze
+    contract[/ODCS data contract/] -->|rules| checked
     subgraph wh [Warehouse Postgres]
-        bronze -->|dbt| silver -->|dbt| gold
-        quality[quality results and scores]
+        bronze[bronze: ingested] -->|dbt| checked[bronze, checked: all rows, with reasons]
+        checked -->|good rows| silver --> gold
+        checked -->|other rows| rejected[silver.rejected_rows]
     end
     gold -->|RML, morph-kgc| rdf[RDF: BOT + demo extension]
-    rdf -->|pySHACL| quality
     rdf --> graphdb[(GraphDB)]
-    quality -->|scores as triples| graphdb
-    wh -->|metadata, dbt and SHACL results| om[OpenMetadata]
-    src -->|metadata| om
+    rdf -->|pySHACL| report[validation report]
+    report -->|failures| om[OpenMetadata]
+    contract --> om
+    wh -->|metadata, dbt results, rejected rows| om
 ```
 
 Dagster runs all of it as one job, `kg_demo_job`.
@@ -43,7 +46,7 @@ make ui
 ```
 
 The first `make up` takes about 6 minutes plus the image downloads, mostly to set up OpenMetadata.
-`make demo` takes 2 to 3 minutes. `make ui` keeps running until you press Ctrl+C.
+`make demo` takes 3 to 4 minutes. `make ui` keeps running until you press Ctrl+C.
 
 | What | URL | Login |
 |---|---|---|
@@ -64,70 +67,73 @@ The first `make up` takes about 6 minutes plus the image downloads, mostly to se
 
 ## Five-minute demo
 
-1. **The pipeline (Dagster, 1 min).** Open *Lineage* and follow the groups from `ingestion` to
-   `publish` and `catalog`; click a group to see its assets. In the catalog, open `quality/shacl_results` → *Checks*: 8 of 14 checks are warnings,
-   yet the run succeeded. *Bad data is reported, not blocked.*
+1. **The contract (1 min).** Open `contracts/building_data.odcs.yaml`. It is the only place where the
+   rules are defined; the dbt filter is generated from it.
+2. **The pipeline (Dagster, 1 min).** Open *Lineage* and follow the groups from `ingestion` to
+   `publish` and `catalog`. All checks pass, although the source has bad rows: *bad data is held back,
+   and does not break the run.*
 
-   ![Dagster lineage of the six asset groups](docs/images/dagster-lineage.png)
+   ![Dagster lineage of the asset groups](docs/images/dagster-lineage.png)
 
-   ![SHACL shapes as non-blocking checks in Dagster](docs/images/dagster-checks.png)
+3. **What was held back (1 min).** In OpenMetadata, search for `rejected_rows` and open *Sample Data*. Every
+   row has its reasons. The complete list is in Postgres, in `silver.rejected_rows`. The tables
+   `bronze.*_checked` show the same for all rows, good and bad.
 
-2. **Incomplete but available (1 min).** Run `make query Q=orphan_spaces`. These six spaces belong to
-   no storey, but they are in the graph with their names, areas and elements, and with a score.
-3. **Quality as data (1 min).** Run `make query Q=storeys_below_threshold`. Two storeys stand out.
-   Then run `make query Q=buildings_by_quality`: the building without a name has the worst score of
-   its own, but another building ranks last because of what is inside it.
-4. **The graph (1 min).** In GraphDB, choose `bot-demo` and open
-   *Explore → Visual graph* with `https://example.org/demo/data/building/1`. Run
+   ![Rejected rows with their reasons in OpenMetadata](docs/images/openmetadata-rejected-rows.png)
+4. **The graph (1 min).** In GraphDB, choose `bot-demo` and open *Explore → Visual graph* with
+   `https://example.org/demo/data/building/102dc334-58cf-5e2c-a6f4-2c06c815ac3a`. Run
    `make query Q=element_path` for the full path from site to element.
 
    ![Maple House with its site, storeys and spaces in GraphDB](docs/images/graphdb-visual-graph.png)
 
-5. **The catalog (1 min).** In OpenMetadata, search for `bot_space`. *Data Observability → Data
-   Quality* lists the SHACL results. *Lineage* on `bot_element` goes back to the source tables.
+5. **The catalog (1 min).** In OpenMetadata, open `silver.spaces` and its *Contract* tab. Then open
+   `gold.bot_space`: *Data Observability* lists the checks on the generated graph, and
+   the row count and column statistics. *Lineage* on
+   `bot_element` goes back to the bronze tables.
 
-   ![SHACL results in OpenMetadata's Data Quality tab](docs/images/openmetadata-data-quality.png)
+   ![The data contract on silver.spaces in OpenMetadata](docs/images/openmetadata-contract.png)
 
-   ![Lineage from the source tables to gold.bot_element](docs/images/openmetadata-lineage.png)
+   ![Checks on the generated graph in OpenMetadata](docs/images/openmetadata-data-quality.png)
 
-## Injected issues
+   ![Lineage from the bronze tables to gold.bot_element](docs/images/openmetadata-lineage.png)
+
+## The data contract
 
 The seed is fixed, so these numbers are the same on every run.
 
-| Issue | Entities | SHACL shape | Severity | dbt test that warns (silver) |
-|---|---|---|---|---|
-| Building without a name | 1 | `BuildingName` | Warning | `not_null_buildings_name` |
-| Storey without an elevation | 3 | `StoreyElevation` | Warning | `not_null_storeys_elevation` |
-| Space without an area | 8 | `SpaceArea` | Warning | `not_null_spaces_area` |
-| Space with a negative area | 6 | `SpaceAreaPositive` | Violation | `space_area_is_positive` |
-| Space without a storey (orphan) | 6 | `SpaceInStorey` | Violation | `not_null_spaces_storey_id` |
-| Duplicate space label in a storey | 8 | `SpaceNameUnique` | Warning | `space_name_is_unique_in_storey` ¹ |
-| Element without a material | 143 | `ElementMaterial` | Warning | `not_null_elements_material_id` |
-| Invalid element type | 102 | `ElementType` | Violation | `accepted_values_elements_element_type…` ¹ |
+| Injected issue | Rows | Rule in the contract |
+|---|---|---|
+| Building without a name | 1 | `required` |
+| Storey without an elevation | 3 | `required` |
+| Space without an area | 8 | `required` |
+| Space with a negative area | 6 | `exclusiveMinimum: 0` |
+| Space without a storey (orphan) | 6 | `required` |
+| Duplicate space label in a storey | 8 | `duplicateValues` on `storey_id, name` |
+| Element without a material | 143 | `required` |
+| Invalid element type | 102 | `invalidValues` with `validValues` |
 
-¹ dbt counts the 4 duplicated labels and the 4 distinct invalid values, not the affected rows.
+A row also needs a parent that meets the contract (`relationships`). One building without a name
+therefore holds back everything inside it, and the published graph is always fully connected:
 
-Most element issues are in storeys 7 and 14, so that some storeys are visibly worse than others.
+| | Source | Published | Rejected |
+|---|---|---|---|
+| Sites | 2 | 2 | 0 |
+| Buildings | 4 | 3 | 1 |
+| Storeys | 20 | 12 | 8 |
+| Spaces | 200 | 99 | 101 |
+| Elements | 1,500 | 645 | 855 |
 
-Where to see them:
+To change what is published, change the contract and run `make demo` again. `src/kg_demo/contract.py`
+supports only the ODCS rules in the table above, and stops with an error on any other rule.
 
-- **Postgres:** `quality.shacl_summary` (latest run) and `quality.shacl_results` (every run)
-- **GraphDB:** `demo:qualityScore` and `demo:aggregateQualityScore` on the entities
-- **Dagster:** asset checks on `quality/shacl_results` and on the silver tables
-- **OpenMetadata:** the Data Quality tab of each `gold.bot_*` table
+## Checks on the graph
 
-## Quality score
+Gold holds only compliant rows, so a failing SHACL shape points to the **graph generation**, for example a
+wrong mapping. SHACL cannot notice an entity that was never generated, so the check `MatchesGold` also
+compares the entities in the graph with the rows in gold.
 
-```
-score = 1 − (weight of failed shapes ÷ weight of all shapes for the entity's class)
-```
-
-A Violation (structural problem) weighs 3, a Warning (completeness gap) weighs 1. A shape counts once
-per entity. An orphan space fails 3 of 8 points and scores 0.625; an element without a material fails
-1 of 7 and scores 0.857.
-
-Storeys and buildings also get an **aggregate score**: the same formula over the entity and everything
-inside it, taken together. Orphan spaces have no storey, so they do not count towards any aggregate.
+Failures do not stop the pipeline. They appear in OpenMetadata, on the `gold.bot_*` table, with examples
+of the entities that fail, and in Dagster as the check `graph_conforms`.
 
 ## Design choices
 
@@ -136,11 +142,13 @@ inside it, taken together. Orphan spaces have no storey, so they do not count to
   often borders two.
 - **morph-kgc reads the gold tables directly**, so the mappings in `mappings/` are the complete
   description of how rows become triples.
+- **UUIDs come from the source** and never change. `demo:hasId` holds the UUID, which is also the last part
+  of the entity's IRI.
+- **Both rows of a duplicate label are rejected**, because the data does not say which one is right.
 - **SHACL runs without inference.** Otherwise inferred types could hide a missing link.
 - **GraphDB ruleset `rdfsplus-optimized`.** It infers `bot:containsZone` from BOT's subproperties and
   transitivity (a site contains its spaces) without the cost of full OWL reasoning.
-- **Reruns are idempotent.** Tables and named graphs are replaced, not appended. The exception is
-  deliberate: `quality.shacl_results` and `quality.entity_quality_score` keep one set of rows per run.
+- **Reruns are idempotent.** Tables and named graphs are replaced, not appended.
 - **GraphDB 10.8.** From version 11 on, even the Free edition needs a licence file.
 
 ## Troubleshooting
@@ -152,7 +160,8 @@ inside it, taken together. Orphan spaces have no storey, so they do not count to
 | `The dbt executable 'dbt' was not found on PATH` | Start Dagster with `make ui`, not directly. |
 | Every database connection takes 2 seconds | Use `127.0.0.1` instead of `localhost` in `.env`. Windows tries IPv6 first. |
 | An OpenMetadata step fails | Read the log in `output/openmetadata/`. |
-| OpenMetadata shows a SHACL *Warning* as *Failed* | Expected: it has no warning status. The result message starts with the severity. |
+| OpenMetadata shows a *Warning* as *Failed* | Expected: it has no warning status. The result message starts with the severity. |
+| `No contract rules for ...` when running dbt | dbt gets the rules from Dagster. Use `make demo` instead of `dbt build`. |
 
 ## Licence and credits
 

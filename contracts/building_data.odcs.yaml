@@ -1,0 +1,200 @@
+# The data contract: which rows may continue from bronze to silver, gold and the knowledge graph.
+# Open Data Contract Standard 3.1.0. src/kg_demo/contract.py turns these rules into SQL.
+# Repeated columns are written out, because OpenMetadata does not read YAML anchors.
+apiVersion: v3.1.0
+kind: DataContract
+id: kg-demo-building-data
+name: Building data
+version: 1.0.0
+status: active
+description:
+  purpose: Building topology data that is complete and consistent enough to publish as a graph.
+  usage: Rows that break a rule are kept in silver.rejected_rows, together with the reasons.
+  limitations: Synthetic data for a demo.
+
+schema:
+  - name: sites
+    physicalName: silver.sites
+    logicalType: object
+    physicalType: table
+    description: Sites that meet the contract.
+    properties:
+      - name: id
+        description: Stable UUID, also used in the entity IRI.
+        logicalType: string
+        physicalType: uuid
+        primaryKey: true
+        required: true
+        unique: true
+      - name: name
+        description: Name, as recorded in the source system.
+        logicalType: string
+        physicalType: text
+        required: true
+      - name: city
+        description: City of the site.
+        logicalType: string
+        physicalType: text
+
+  - name: buildings
+    physicalName: silver.buildings
+    logicalType: object
+    physicalType: table
+    description: Buildings that meet the contract.
+    properties:
+      - name: id
+        description: Stable UUID, also used in the entity IRI.
+        logicalType: string
+        physicalType: uuid
+        primaryKey: true
+        required: true
+        unique: true
+      - name: name
+        description: Name, as recorded in the source system.
+        logicalType: string
+        physicalType: text
+        required: true
+      - name: site_id
+        description: Site the building belongs to.
+        logicalType: string
+        physicalType: uuid
+        required: true
+        relationships:
+          - {type: foreignKey, to: sites.id}
+
+  - name: storeys
+    physicalName: silver.storeys
+    logicalType: object
+    physicalType: table
+    description: Storeys that meet the contract.
+    properties:
+      - name: id
+        description: Stable UUID, also used in the entity IRI.
+        logicalType: string
+        physicalType: uuid
+        primaryKey: true
+        required: true
+        unique: true
+      - name: name
+        description: Name, as recorded in the source system.
+        logicalType: string
+        physicalType: text
+        required: true
+      - name: building_id
+        description: Building the storey belongs to.
+        logicalType: string
+        physicalType: uuid
+        required: true
+        relationships:
+          - {type: foreignKey, to: buildings.id}
+      - name: elevation
+        description: Height above ground level in metres.
+        logicalType: number
+        physicalType: numeric(6,2)
+        required: true
+
+  - name: spaces
+    physicalName: silver.spaces
+    logicalType: object
+    physicalType: table
+    description: Spaces that meet the contract.
+    properties:
+      - name: id
+        description: Stable UUID, also used in the entity IRI.
+        logicalType: string
+        physicalType: uuid
+        primaryKey: true
+        required: true
+        unique: true
+      - name: name
+        description: Name, as recorded in the source system.
+        logicalType: string
+        physicalType: text
+        required: true
+      - name: storey_id
+        description: Storey the space belongs to.
+        logicalType: string
+        physicalType: uuid
+        required: true
+        relationships:
+          - {type: foreignKey, to: storeys.id}
+      - name: area
+        description: Floor area in square metres.
+        logicalType: number
+        physicalType: numeric(8,2)
+        required: true
+        logicalTypeOptions:
+          exclusiveMinimum: 0
+    quality:
+      - id: space_label_is_unique_in_storey
+        description: A label may occur only once in a storey. All rows that share one are rejected.
+        dimension: uniqueness
+        metric: duplicateValues
+        arguments:
+          properties: [storey_id, name]
+        mustBe: 0
+
+  - name: materials
+    physicalName: silver.materials
+    logicalType: object
+    physicalType: table
+    description: Materials that meet the contract.
+    properties:
+      - name: id
+        description: Stable UUID, also used in the entity IRI.
+        logicalType: string
+        physicalType: uuid
+        primaryKey: true
+        required: true
+        unique: true
+      - name: name
+        description: Name, as recorded in the source system.
+        logicalType: string
+        physicalType: text
+        required: true
+
+  - name: elements
+    physicalName: silver.elements
+    logicalType: object
+    physicalType: table
+    description: Building elements that meet the contract.
+    properties:
+      - name: id
+        description: Stable UUID, also used in the entity IRI.
+        logicalType: string
+        physicalType: uuid
+        primaryKey: true
+        required: true
+        unique: true
+      - name: name
+        description: Name, as recorded in the source system.
+        logicalType: string
+        physicalType: text
+        required: true
+      - name: space_id
+        description: Space that contains the element.
+        logicalType: string
+        physicalType: uuid
+        required: true
+        relationships:
+          - {type: foreignKey, to: spaces.id}
+      - name: element_type
+        description: Kind of building element.
+        logicalType: string
+        physicalType: text
+        required: true
+        quality:
+          - id: element_type_is_known
+            description: The type must be one of the agreed values.
+            dimension: conformity
+            metric: invalidValues
+            arguments:
+              validValues: [wall, slab, window, door]
+            mustBe: 0
+      - name: material_id
+        description: Main material of the element.
+        logicalType: string
+        physicalType: uuid
+        required: true
+        relationships:
+          - {type: foreignKey, to: materials.id}

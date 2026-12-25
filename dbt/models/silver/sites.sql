@@ -1,9 +1,2 @@
-with latest as (
-    {{ latest_by_id(ref('stg_sites')) }}
-)
-
-select
-    id,
-    nullif(trim(name), '') as name,
-    nullif(trim(city), '') as city
-from latest
+select id, name, city from {{ ref('sites_checked') }}
+where cardinality(rejection_reasons) = 0

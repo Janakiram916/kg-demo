@@ -12,6 +12,10 @@ map:Space a rr:TriplesMap ;
         rr:class bot:Space
     ] ;
     rr:predicateObjectMap [
+        rr:predicate demo:hasId ;
+        rr:objectMap [ rml:reference "id" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
         rr:predicate demo:name ;
         rr:objectMap [ rml:reference "name" ; rr:datatype xsd:string ]
     ] ;
@@ -20,7 +24,7 @@ map:Space a rr:TriplesMap ;
         rr:objectMap [ rml:reference "area" ; rr:datatype xsd:decimal ]
     ] .
 
-# The parent points to the child. A missing storey_id yields no triple, so gaps stay visible.
+# The parent points to the child.
 map:SpaceParent a rr:TriplesMap ;
     rml:logicalSource [ rr:tableName "gold.bot_space" ] ;
     rr:subjectMap [ rr:template "https://example.org/demo/data/storey/{storey_id}" ] ;

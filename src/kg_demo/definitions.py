@@ -5,15 +5,18 @@ from dagster_dbt import DbtCliResource
 from dagster_dlt import DagsterDltResource
 
 from kg_demo.catalog import (
+    openmetadata_contract,
     openmetadata_databases,
     openmetadata_dbt,
+    openmetadata_profiles,
+    openmetadata_rejected_rows,
     openmetadata_shacl_results,
 )
 from kg_demo.ingestion import bronze_tables, source_tables
-from kg_demo.publish import graphdb_data, graphdb_ontology, graphdb_quality
-from kg_demo.quality import shacl_quality
+from kg_demo.publish import graphdb_data, graphdb_ontology
 from kg_demo.semantic import rdf_data
 from kg_demo.transformation import dbt_models, dbt_project
+from kg_demo.validation import validation_report
 
 defs = dg.Definitions(
     assets=[
@@ -21,12 +24,14 @@ defs = dg.Definitions(
         bronze_tables,
         dbt_models,
         rdf_data,
-        shacl_quality,
+        validation_report,
         graphdb_ontology,
         graphdb_data,
-        graphdb_quality,
         openmetadata_databases,
         openmetadata_dbt,
+        openmetadata_profiles,
+        openmetadata_contract,
+        openmetadata_rejected_rows,
         openmetadata_shacl_results,
     ],
     jobs=[

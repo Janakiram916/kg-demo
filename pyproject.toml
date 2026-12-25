@@ -1,7 +1,7 @@
 [project]
 name = "kg-demo"
 version = "0.1.0"
-description = "Demo pipeline: Postgres to a BOT knowledge graph with transparent data quality"
+description = "Demo pipeline: Postgres to a BOT knowledge graph filtered by a data contract"
 requires-python = "==3.12.*"
 dependencies = [
     "dagster==1.13.35",
@@ -17,11 +17,12 @@ dependencies = [
     "openmetadata-ingestion[postgres,dbt]==2.1.2.0",
     "psycopg2-binary==2.9.13",
     "python-dotenv>=1.2",
+    "pyyaml>=6.0",
     "requests>=2.32",
 ]
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "ruff==0.17.8", "mypy==2.5.0", "types-requests", "types-psycopg2"]
+dev = ["pytest==9.2.0", "ruff==0.17.8", "mypy==2.5.0", "types-requests", "types-PyYAML", "types-psycopg2"]
 
 [build-system]
 requires = ["hatchling"]

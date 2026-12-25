@@ -1,4 +1,4 @@
-"""Publish the ontology, data and quality graphs to GraphDB."""
+"""Publish the ontology and data graphs to GraphDB."""
 
 import os
 from typing import Any
@@ -7,8 +7,7 @@ import dagster as dg
 import requests
 from rdflib import Graph
 
-from kg_demo.quality import ONTOLOGY_FILES, QUALITY_FILE, SCORE_KEY
-from kg_demo.semantic import DATA_FILE
+from kg_demo.semantic import DATA_FILE, ONTOLOGY_FILES
 from kg_demo.settings import ROOT
 
 GRAPH_BASE = "https://example.org/demo/graph/"
@@ -86,11 +85,5 @@ def graphdb_ontology() -> dg.MaterializeResult:
 
 @dg.asset(key=["graphdb", "data"], deps=[["rdf", "data"]], group_name="publish", kinds={"graphdb"})
 def graphdb_data() -> dg.MaterializeResult:
-    """All instance data, including incomplete entities, as a named graph."""
+    """All instance data that meets the contract, as a named graph."""
     return _publish("data", [DATA_FILE])
-
-
-@dg.asset(key=["graphdb", "quality"], deps=[SCORE_KEY], group_name="publish", kinds={"graphdb"})
-def graphdb_quality() -> dg.MaterializeResult:
-    """Quality scores per entity, as a named graph."""
-    return _publish("quality", [QUALITY_FILE])

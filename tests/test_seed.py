@@ -1,4 +1,4 @@
-from kg_demo.seed import WEAK_STOREYS, build
+from kg_demo.seed import WEAK_STOREYS, build, with_uuids
 
 
 def test_seed_is_deterministic() -> None:
@@ -34,3 +34,24 @@ def test_duplicate_labels_share_a_storey_and_nothing_else_does() -> None:
 
 def test_weak_storeys_exist() -> None:
     assert {s["id"] for s in build().tables["storeys"]} >= WEAK_STOREYS
+
+
+def test_uuids_are_unique_and_references_still_resolve() -> None:
+    tables = {t: [with_uuids(t, row) for row in rows] for t, rows in build().tables.items()}
+    ids = {t: {row["id"] for row in rows} for t, rows in tables.items()}
+    assert sum(map(len, ids.values())) == len(set().union(*ids.values()))
+    for table, rows in tables.items():
+        assert len(ids[table]) == len(rows)
+        for row in rows:
+            for column, value in row.items():
+                if column.endswith("_id") and value is not None:
+                    assert value in ids[column.removesuffix("_id") + "s"]
+
+
+def test_uuids_never_change() -> None:
+    row = with_uuids("spaces", {"id": 7, "storey_id": None, "name": "Office"})
+    assert row == {
+        "id": "cc4ad9a8-99e3-5c06-a083-f23f64350c6e",
+        "storey_id": None,
+        "name": "Office",
+    }

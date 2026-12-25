@@ -12,6 +12,10 @@ map:Site a rr:TriplesMap ;
         rr:class bot:Site
     ] ;
     rr:predicateObjectMap [
+        rr:predicate demo:hasId ;
+        rr:objectMap [ rml:reference "id" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
         rr:predicate demo:name ;
         rr:objectMap [ rml:reference "name" ; rr:datatype xsd:string ]
     ] .

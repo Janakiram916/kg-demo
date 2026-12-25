@@ -6,6 +6,7 @@ The data is deterministic: the same code always produces the same rows.
 import random
 from dataclasses import dataclass, field
 from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 from psycopg2.extras import execute_values
 
@@ -15,20 +16,20 @@ DDL = """
 drop schema if exists operational cascade;
 create schema operational;
 create table operational.sites (
-    id integer primary key, name text, city text);
+    id uuid primary key, name text, city text);
 create table operational.buildings (
-    id integer primary key, site_id integer not null references operational.sites, name text);
+    id uuid primary key, site_id uuid not null references operational.sites, name text);
 create table operational.storeys (
-    id integer primary key, building_id integer not null references operational.buildings,
+    id uuid primary key, building_id uuid not null references operational.buildings,
     name text, elevation numeric(6, 2));
 create table operational.spaces (
-    id integer primary key, storey_id integer references operational.storeys,
+    id uuid primary key, storey_id uuid references operational.storeys,
     name text, area numeric(8, 2));
 create table operational.materials (
-    id integer primary key, name text not null);
+    id uuid primary key, name text not null);
 create table operational.elements (
-    id integer primary key, space_id integer not null references operational.spaces,
-    name text, element_type text, material_id integer references operational.materials);
+    id uuid primary key, space_id uuid not null references operational.spaces,
+    name text, element_type text, material_id uuid references operational.materials);
 """
 
 SITES = [("Lindenhof Quarter", "Musterstadt"), ("Harbour Yard", "Beispielhafen")]
@@ -46,8 +47,10 @@ MATERIALS_BY_TYPE = {
 }
 INVALID_TYPES = ["wal", "unknown", "misc", "n/a"]
 
-# Most element issues sit in these storeys, so that some storeys score visibly worse than others.
+# Most element issues sit in these storeys, so that some storeys lose visibly more elements.
 WEAK_STOREYS = {7, 14}
+
+DATA_IRI = "https://example.org/demo/data/"
 
 Row = dict[str, Any]
 
@@ -156,6 +159,23 @@ def _inject_issues(data: SeedData, rng: random.Random) -> None:
     blank("element_without_material", weak[1::2] + scattered[27:], "material_id")
 
 
+def entity_uuid(entity_type: str, number: int) -> str:
+    """The same entity gets the same UUID on every run."""
+    return str(uuid5(NAMESPACE_URL, f"{DATA_IRI}{entity_type}/{number}"))
+
+
+def with_uuids(table: str, row: Row) -> Row:
+    """Replace the row number in "id" and in every "<type>_id" with a UUID."""
+    types = {"id": table.removesuffix("s")}
+    types |= {column: column.removesuffix("_id") for column in row if column.endswith("_id")}
+    return {
+        column: entity_uuid(types[column], value)
+        if column in types and value is not None
+        else value
+        for column, value in row.items()
+    }
+
+
 def main() -> None:
     data = build()
     with connect("SOURCE") as conn, conn.cursor() as cur:
@@ -165,7 +185,7 @@ def main() -> None:
             execute_values(
                 cur,
                 f"insert into operational.{table} ({', '.join(columns)}) values %s",
-                [tuple(row[c] for c in columns) for row in rows],
+                [tuple(with_uuids(table, row).values()) for row in rows],
             )
     conn.close()
     print("Rows:  ", {table: len(rows) for table, rows in data.tables.items()})

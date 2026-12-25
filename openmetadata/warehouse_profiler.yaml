@@ -1,0 +1,31 @@
+# Counts rows and computes column statistics for the warehouse Postgres. Runs after warehouse_postgres.yaml.
+source:
+  type: postgres
+  serviceName: warehouse_postgres
+  serviceConnection:
+    config:
+      type: Postgres
+      hostPort: ${WAREHOUSE_DB_HOST}:${WAREHOUSE_DB_PORT}
+      username: ${WAREHOUSE_DB_USER}
+      authType:
+        password: ${WAREHOUSE_DB_PASSWORD}
+      database: ${WAREHOUSE_DB_NAME}
+  sourceConfig:
+    config:
+      type: Profiler
+      schemaFilterPattern:
+        includes: ["^bronze$", "^silver$", "^gold$"]
+      tableFilterPattern:
+        excludes: ["^_dlt_.*"]
+processor:
+  type: orm-profiler
+  config: {}
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: ${OM_API}
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

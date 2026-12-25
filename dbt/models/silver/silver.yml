@@ -1,60 +1,46 @@
-# Keys must hold (severity error). Known gaps in the source only warn: rows are never dropped.
+# The rules for these tables are in contracts/building_data.odcs.yaml. Bad source rows never fail a
+# test: they are in rejected_rows. A failing test means that the filter itself is broken.
 models:
+  - name: rejected_rows
+    description: Every row that breaks the data contract, with the reasons. Replaced on each run.
+    columns:
+      - {name: table_name, description: Silver table the row would belong to., data_tests: [not_null]}
+      - {name: id, description: Key of the row., data_tests: [unique, not_null]}
+      - {name: rejection_reasons, description: Contract rules that the row breaks.}
+      - {name: record, description: The cleaned row as JSON.}
+
   - name: sites
-    description: Cleaned sites, one row per id.
+    description: The sites that meet the data contract.
+    data_tests: [{meets_contract: {arguments: {table: sites}}}]
     columns:
       - {name: id, data_tests: [unique, not_null]}
-      - {name: name, data_tests: [{not_null: {config: {severity: warn}}}]}
 
   - name: buildings
-    description: Cleaned buildings, one row per id. Names can be missing.
+    description: The buildings that meet the data contract.
+    data_tests: [{meets_contract: {arguments: {table: buildings}}}]
     columns:
       - {name: id, data_tests: [unique, not_null]}
-      - name: site_id
-        data_tests:
-          - not_null
-          - relationships: {arguments: {to: ref('sites'), field: id}}
-      - {name: name, data_tests: [{not_null: {config: {severity: warn}}}]}
 
   - name: storeys
-    description: Cleaned storeys, one row per id. Elevations can be missing.
+    description: The storeys that meet the data contract.
+    data_tests: [{meets_contract: {arguments: {table: storeys}}}]
     columns:
       - {name: id, data_tests: [unique, not_null]}
-      - name: building_id
-        data_tests:
-          - not_null
-          - relationships: {arguments: {to: ref('buildings'), field: id}}
-      - {name: elevation, data_tests: [{not_null: {config: {severity: warn}}}]}
 
   - name: spaces
-    description: Cleaned spaces, one row per id. Includes orphans and implausible areas.
+    description: The spaces that meet the data contract.
+    data_tests: [{meets_contract: {arguments: {table: spaces}}}]
     columns:
       - {name: id, data_tests: [unique, not_null]}
-      - name: storey_id
-        data_tests:
-          - not_null: {config: {severity: warn}}
-          - relationships: {arguments: {to: ref('storeys'), field: id}}
-      - {name: area, data_tests: [{not_null: {config: {severity: warn}}}]}
 
   - name: materials
-    description: Cleaned materials, one row per id.
+    description: The materials that meet the data contract.
+    data_tests: [{meets_contract: {arguments: {table: materials}}}]
     columns:
       - {name: id, data_tests: [unique, not_null]}
 
   - name: elements
-    description: Cleaned building elements, one row per id. Types can be invalid.
+    description: The elements that meet the data contract.
+    data_tests: [{meets_contract: {arguments: {table: elements}}}]
     columns:
       - {name: id, data_tests: [unique, not_null]}
-      - name: space_id
-        data_tests:
-          - not_null
-          - relationships: {arguments: {to: ref('spaces'), field: id}}
-      - name: element_type
-        data_tests:
-          - accepted_values:
-              arguments: {values: [wall, slab, window, door]}
-              config: {severity: warn}
-      - name: material_id
-        data_tests:
-          - not_null: {config: {severity: warn}}
-          - relationships: {arguments: {to: ref('materials'), field: id}}

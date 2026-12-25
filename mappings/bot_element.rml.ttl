@@ -12,6 +12,10 @@ map:Element a rr:TriplesMap ;
         rr:class bot:Element
     ] ;
     rr:predicateObjectMap [
+        rr:predicate demo:hasId ;
+        rr:objectMap [ rml:reference "id" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
         rr:predicate demo:name ;
         rr:objectMap [ rml:reference "name" ; rr:datatype xsd:string ]
     ] ;
@@ -24,7 +28,7 @@ map:Element a rr:TriplesMap ;
         rr:objectMap [ rml:reference "material_name" ; rr:datatype xsd:string ]
     ] .
 
-# The parent points to the child. A missing space_id yields no triple, so gaps stay visible.
+# The parent points to the child.
 map:ElementParent a rr:TriplesMap ;
     rml:logicalSource [ rr:tableName "gold.bot_element" ] ;
     rr:subjectMap [ rr:template "https://example.org/demo/data/space/{space_id}" ] ;

@@ -1,6 +1,7 @@
-# Quality expectations per BOT class. They describe the data; they never block publishing.
-#   sh:Violation = structural problem    sh:Warning = completeness or labelling gap
-# Each property shape becomes one quality check, named after the shape.
+# What the generated graph must look like, per BOT class. The data contract has already filtered the
+# rows, so a failure here points to the graph generation, such as a wrong mapping.
+#   sh:Violation = structural problem    sh:Warning = missing or repeated label or attribute
+# Each property shape becomes one test in OpenMetadata, named after the shape.
 
 @prefix : <https://example.org/demo/shapes#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -11,17 +12,39 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <https://example.org/demo/shapes> a owl:Ontology ;
-    rdfs:label "Demo quality shapes"@en ;
+    rdfs:label "Demo graph shapes"@en ;
     sh:declare
         [ sh:prefix "bot" ; sh:namespace "https://w3id.org/bot#"^^xsd:anyURI ] ,
         [ sh:prefix "demo" ; sh:namespace "https://example.org/demo#"^^xsd:anyURI ] .
+
+### All classes
+
+:HasId a sh:PropertyShape ;
+    sh:name "Entity has its id" ;
+    sh:path demo:hasId ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "The id must be the last part of the IRI." ;
+        sh:prefixes <https://example.org/demo/shapes> ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                FILTER (!STRENDS(STR($this), CONCAT("/", STR(?value))))
+            }
+        """ ;
+    ] ;
+    sh:message "The entity must have exactly one id, equal to the last part of its IRI." .
 
 ### Site
 
 :Site a sh:NodeShape ;
     rdfs:label "Site" ;
     sh:targetClass bot:Site ;
-    sh:property :SiteName .
+    sh:property :HasId, :SiteName .
 
 :SiteName a sh:PropertyShape ;
     sh:name "Site has a name" ;
@@ -35,7 +58,7 @@
 :Building a sh:NodeShape ;
     rdfs:label "Building" ;
     sh:targetClass bot:Building ;
-    sh:property :BuildingInSite, :BuildingName .
+    sh:property :HasId, :BuildingInSite, :BuildingName .
 
 :BuildingInSite a sh:PropertyShape ;
     sh:name "Building is in exactly one site" ;
@@ -58,7 +81,7 @@
 :Storey a sh:NodeShape ;
     rdfs:label "Storey" ;
     sh:targetClass bot:Storey ;
-    sh:property :StoreyInBuilding, :StoreyElevationDatatype, :StoreyName, :StoreyElevation .
+    sh:property :HasId, :StoreyInBuilding, :StoreyElevationDatatype, :StoreyName, :StoreyElevation .
 
 :StoreyInBuilding a sh:PropertyShape ;
     sh:name "Storey is in exactly one building" ;
@@ -96,7 +119,7 @@
 :Space a sh:NodeShape ;
     rdfs:label "Space" ;
     sh:targetClass bot:Space ;
-    sh:property :SpaceInStorey, :SpaceAreaPositive, :SpaceArea, :SpaceNameUnique .
+    sh:property :HasId, :SpaceInStorey, :SpaceAreaPositive, :SpaceArea, :SpaceNameUnique .
 
 :SpaceInStorey a sh:PropertyShape ;
     sh:name "Space is in exactly one storey" ;
@@ -147,7 +170,7 @@
 :Element a sh:NodeShape ;
     rdfs:label "Element" ;
     sh:targetClass bot:Element ;
-    sh:property :ElementInSpace, :ElementType, :ElementMaterial .
+    sh:property :HasId, :ElementInSpace, :ElementType, :ElementMaterial .
 
 :ElementInSpace a sh:PropertyShape ;
     sh:name "Element is in exactly one space" ;

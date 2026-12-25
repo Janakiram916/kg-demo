@@ -11,9 +11,28 @@ sources:
       - name: elements
 
 models:
-  - {name: stg_sites, description: Typed view of the raw sites.}
-  - {name: stg_buildings, description: Typed view of the raw buildings.}
-  - {name: stg_storeys, description: Typed view of the raw storeys.}
-  - {name: stg_spaces, description: Typed view of the raw spaces.}
-  - {name: stg_materials, description: Typed view of the raw materials.}
-  - {name: stg_elements, description: Typed view of the raw building elements.}
+  # Nothing is filtered here. An empty rejection_reasons means that the row meets the contract.
+  - name: sites_checked
+    description: All sites, typed, cleaned, one row per id, with the contract rules that each row breaks.
+    columns:
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}
+  - name: buildings_checked
+    description: All buildings, typed, cleaned, one row per id, with the contract rules that each row breaks.
+    columns:
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}
+  - name: storeys_checked
+    description: All storeys, typed, cleaned, one row per id, with the contract rules that each row breaks.
+    columns:
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}
+  - name: spaces_checked
+    description: All spaces, typed, cleaned, one row per id, with the contract rules that each row breaks.
+    columns:
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}
+  - name: materials_checked
+    description: All materials, typed, cleaned, one row per id, with the contract rules that each row breaks.
+    columns:
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}
+  - name: elements_checked
+    description: All elements, typed, cleaned, one row per id, with the contract rules that each row breaks.
+    columns:
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}

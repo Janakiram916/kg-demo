@@ -1,13 +1,12 @@
-# Full path from site to element, for element 1
+# Full path from site to element, for the element with the given id
 PREFIX bot: <https://w3id.org/bot#>
 PREFIX demo: <https://example.org/demo#>
 
-SELECT ?siteName ?buildingName ?storeyName ?spaceName ?elementName ?score WHERE {
-    BIND (<https://example.org/demo/data/element/1> AS ?element)
+SELECT ?siteName ?buildingName ?storeyName ?spaceName ?elementName WHERE {
+    ?element demo:hasId "0d73e32b-a1d0-5814-8a56-4685c9401204" ; demo:name ?elementName .
     ?site bot:hasBuilding ?building ; demo:name ?siteName .
     ?building bot:hasStorey ?storey .
     ?storey bot:hasSpace ?space ; demo:name ?storeyName .
     ?space bot:containsElement ?element ; demo:name ?spaceName .
-    ?element demo:name ?elementName ; demo:qualityScore ?score .
     OPTIONAL { ?building demo:name ?buildingName }
 }

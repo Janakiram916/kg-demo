@@ -14,7 +14,7 @@ source:
     config:
       type: DatabaseMetadata
       schemaFilterPattern:
-        includes: ["^bronze$", "^silver$", "^gold$", "^quality$"]
+        includes: ["^bronze$", "^silver$", "^gold$"]
       tableFilterPattern:
         excludes: ["^_dlt_.*"]
 sink:

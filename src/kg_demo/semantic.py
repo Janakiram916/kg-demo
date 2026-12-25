@@ -9,6 +9,7 @@ from kg_demo.settings import ROOT, db_url
 BOT = Namespace("https://w3id.org/bot#")
 DEMO = Namespace("https://example.org/demo#")
 ENTITY_TYPES = ["site", "building", "storey", "space", "element"]
+ONTOLOGY_FILES = [ROOT / "ontology" / "bot.ttl", ROOT / "ontology" / "demo.ttl"]
 DATA_FILE = ROOT / "output" / "data.ttl"
 
 

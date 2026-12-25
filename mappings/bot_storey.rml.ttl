@@ -12,6 +12,10 @@ map:Storey a rr:TriplesMap ;
         rr:class bot:Storey
     ] ;
     rr:predicateObjectMap [
+        rr:predicate demo:hasId ;
+        rr:objectMap [ rml:reference "id" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
         rr:predicate demo:name ;
         rr:objectMap [ rml:reference "name" ; rr:datatype xsd:string ]
     ] ;
@@ -20,7 +24,7 @@ map:Storey a rr:TriplesMap ;
         rr:objectMap [ rml:reference "elevation" ; rr:datatype xsd:decimal ]
     ] .
 
-# The parent points to the child. A missing building_id yields no triple, so gaps stay visible.
+# The parent points to the child.
 map:StoreyParent a rr:TriplesMap ;
     rml:logicalSource [ rr:tableName "gold.bot_storey" ] ;
     rr:subjectMap [ rr:template "https://example.org/demo/data/building/{building_id}" ] ;

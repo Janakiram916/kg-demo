@@ -1,5 +1,6 @@
 """Bronze -> silver -> gold, using dbt. dbt tests appear in Dagster as asset checks."""
 
+import json
 import shutil
 from collections.abc import Iterator, Mapping
 from typing import Any
@@ -7,6 +8,7 @@ from typing import Any
 import dagster as dg
 from dagster_dbt import DagsterDbtTranslator, DbtCliResource, DbtProject, dbt_assets
 
+from kg_demo.contract import compile_rules, load_contract
 from kg_demo.settings import ROOT
 
 dbt_project = DbtProject(project_dir=ROOT / "dbt", profiles_dir=ROOT / "dbt")
@@ -21,9 +23,11 @@ class TransformationTranslator(DagsterDbtTranslator):
 
 @dbt_assets(manifest=dbt_project.manifest_path, dagster_dbt_translator=TransformationTranslator())
 def dbt_models(context: dg.AssetExecutionContext, dbt: DbtCliResource) -> Iterator[Any]:
-    build = dbt.cli(["build"], context=context)
+    # The rules mark every row in bronze. Silver publishes the good rows and sets the others aside.
+    rules = json.dumps({"contract_rules": compile_rules(load_contract())})
+    build = dbt.cli(["build", "--vars", rules], context=context)
     yield from build.stream()
-    docs = dbt.cli(["docs", "generate"]).wait()
+    docs = dbt.cli(["docs", "generate", "--vars", rules]).wait()
 
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
     for invocation, name in [

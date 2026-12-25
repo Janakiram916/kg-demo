@@ -1,9 +1,2 @@
-with latest as (
-    {{ latest_by_id(ref('stg_buildings')) }}
-)
-
-select
-    id,
-    site_id,
-    nullif(trim(name), '') as name
-from latest
+select id, site_id, name from {{ ref('buildings_checked') }}
+where cardinality(rejection_reasons) = 0

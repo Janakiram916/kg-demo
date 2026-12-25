@@ -29,8 +29,8 @@ def test_upload_replaces_the_named_graph(graphdb: GraphDB) -> None:
 
     assert graphdb.replace_graph("data", two) == 2
     assert graphdb.replace_graph("data", two) == 2
-    assert graphdb.replace_graph("quality", two) == 2
+    assert graphdb.replace_graph("ontology", two) == 2
     # Entities that disappear from the source disappear from the graph, and only from that graph.
     assert graphdb.replace_graph("data", one) == 1
     _, rows = graphdb.query("select ?g (count(*) as ?n) { graph ?g { ?s ?p ?o } } group by ?g")
-    assert {(r["g"].rsplit("/", 1)[-1], r["n"]) for r in rows} == {("data", "1"), ("quality", "2")}
+    assert {(r["g"].rsplit("/", 1)[-1], r["n"]) for r in rows} == {("data", "1"), ("ontology", "2")}

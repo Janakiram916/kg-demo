@@ -12,11 +12,15 @@ map:Building a rr:TriplesMap ;
         rr:class bot:Building
     ] ;
     rr:predicateObjectMap [
+        rr:predicate demo:hasId ;
+        rr:objectMap [ rml:reference "id" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
         rr:predicate demo:name ;
         rr:objectMap [ rml:reference "name" ; rr:datatype xsd:string ]
     ] .
 
-# The parent points to the child. A missing site_id yields no triple, so gaps stay visible.
+# The parent points to the child.
 map:BuildingParent a rr:TriplesMap ;
     rml:logicalSource [ rr:tableName "gold.bot_building" ] ;
     rr:subjectMap [ rr:template "https://example.org/demo/data/site/{site_id}" ] ;

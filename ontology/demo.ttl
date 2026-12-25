@@ -6,14 +6,20 @@
 
 <https://example.org/demo> a owl:Ontology ;
     rdfs:label "Demo extension of BOT"@en ;
-    rdfs:comment "Attributes and quality metadata that the Building Topology Ontology does not cover."@en ;
+    rdfs:comment "Attributes that the Building Topology Ontology does not cover."@en ;
     owl:imports <https://w3id.org/bot> ;
     owl:versionInfo "0.1.0" .
 
 demo:Entity a owl:Class ;
     rdfs:label "Entity"@en ;
-    rdfs:comment "Anything this demo describes and scores: a zone or a building element."@en ;
+    rdfs:comment "Anything this demo describes: a zone or a building element."@en ;
     owl:unionOf ( bot:Zone bot:Element ) .
+
+demo:hasId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "has id"@en ;
+    rdfs:comment "UUID of the entity in the source system. It is also the last part of the IRI."@en ;
+    rdfs:domain demo:Entity ;
+    rdfs:range xsd:string .
 
 # As a kind of rdfs:label, names are also what tools such as GraphDB show for a node.
 demo:name a owl:DatatypeProperty ;
@@ -46,21 +52,3 @@ demo:material a owl:DatatypeProperty ;
     rdfs:comment "Name of the element's main material."@en ;
     rdfs:domain bot:Element ;
     rdfs:range xsd:string .
-
-demo:qualityScore a owl:DatatypeProperty ;
-    rdfs:label "quality score"@en ;
-    rdfs:comment "Share of the weighted SHACL constraints the entity itself meets, from 0 to 1."@en ;
-    rdfs:domain demo:Entity ;
-    rdfs:range xsd:decimal .
-
-demo:aggregateQualityScore a owl:DatatypeProperty ;
-    rdfs:label "aggregate quality score"@en ;
-    rdfs:comment "Quality score pooled over a storey or building and everything inside it, from 0 to 1."@en ;
-    rdfs:domain bot:Zone ;
-    rdfs:range xsd:decimal .
-
-demo:validatedAt a owl:DatatypeProperty ;
-    rdfs:label "validated at"@en ;
-    rdfs:comment "Time of the SHACL validation that produced the quality score."@en ;
-    rdfs:domain demo:Entity ;
-    rdfs:range xsd:dateTime .

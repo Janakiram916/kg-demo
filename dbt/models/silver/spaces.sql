@@ -1,10 +1,2 @@
-with latest as (
-    {{ latest_by_id(ref('stg_spaces')) }}
-)
-
-select
-    id,
-    storey_id,
-    nullif(trim(name), '') as name,
-    area
-from latest
+select id, storey_id, name, area from {{ ref('spaces_checked') }}
+where cardinality(rejection_reasons) = 0
