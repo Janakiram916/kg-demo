@@ -14,7 +14,7 @@ source:
     config:
       type: Profiler
       schemaFilterPattern:
-        includes: ["^bronze$", "^silver$", "^gold$", "^ops$"]
+        includes: ["^bronze$", "^silver$", "^gold$", "^ops$", "^reports$"]
       tableFilterPattern:
         excludes: ["^_dlt_.*"]
 processor:

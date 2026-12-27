@@ -1,0 +1,33 @@
+slice_name: Last notifications
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  viz_type: table
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  query_mode: raw
+  all_columns:
+  - created_at
+  - table_name
+  - problem
+  - failed_count
+  - status
+  - sent_at
+  - error
+  order_by_cols:
+  - '["created_at", false]'
+  - '["failed_count", false]'
+  row_limit: 1000
+  server_page_length: 10
+  page_length: 10
+  table_timestamp_format: '%Y-%m-%d %H:%M'
+  show_cell_bars: false
+  include_search: false
+query_context: null
+cache_timeout: null
+uuid: fcc60a32-677a-5515-8391-e9c8b36db7b7
+version: 1.0.0
+dataset_uuid: 2f97e852-1793-5b8c-b477-96c2dd7f8798

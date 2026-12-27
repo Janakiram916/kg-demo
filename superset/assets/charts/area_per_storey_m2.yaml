@@ -1,0 +1,43 @@
+slice_name: Area per storey (m²)
+description: null
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  viz_type: echarts_timeseries_bar
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  x_axis: storey_name
+  metrics:
+  - expressionType: SQL
+    sqlExpression: SUM(area)
+    hasCustomLabel: true
+    label: Area (m²)
+    optionName: metric_area_m²_
+  groupby:
+  - building_name
+  orientation: vertical
+  row_limit: 100
+  show_value: true
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  rich_tooltip: true
+  y_axis_format: ',.0f'
+  color_scheme: supersetColors
+  truncate_metric: true
+  show_empty_columns: true
+  xAxisForceCategorical: true
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: name
+  sort_series_ascending: true
+  x_axis_sort: storey_name
+  x_axis_sort_asc: true
+query_context: null
+cache_timeout: null
+uuid: 16266259-af4c-59c8-8e2a-b2920b70803c
+version: 1.0.0
+dataset_uuid: 47651fab-31e6-5984-a163-532f9737abcd

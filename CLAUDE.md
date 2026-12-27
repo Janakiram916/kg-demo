@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Local demo: synthetic building data goes from Postgres through dlt, dbt, RML and SHACL into GraphDB and
-OpenMetadata, run by Dagster. `README.md` covers usage, the injected issues and the data contract.
+OpenMetadata, run by Dagster. Superset shows it in two dashboards. `README.md` covers usage, the injected issues and the data contract.
 `PLAN.md` is the original plan, kept as history; where it differs, the code is right.
 
 **Key message, which every change must preserve:** only data that meets the contract is published;
@@ -27,13 +27,15 @@ everything held back is kept, with the reason.
   change of the failed rows of a problem) keep history.
 - `mappings/bot_storey.rml.ttl` contains a deliberate mistake (elevation as text), so that SHACL finds something.
   Do not fix it. `tests/test_mapping.py` expects it.
+- **The other team knows only GraphDB.** `team.py`, `queries/team/` and the dashboard *Buildings* never read our
+  warehouse. Only *Data quality (internal)* does, through `dashboard_reader`, which sees just `reports` and `ops`.
 - Only synthetic data: no real company names, internal URLs or secrets. The repository is public.
 - Keep it minimal: the simplest code that shows each step clearly.
 
 ## Commands
 
-`make up` (about 6 minutes on a fresh setup, plus image downloads), `make demo` (3 to 4 minutes),
-`make ui`, `make query Q=<name>`, `make notifications`, `make test`, `make clean` (deletes the demo's volumes).
+`make up` (about 6 minutes on a fresh setup, plus image downloads), `make demo` (about 6 minutes),
+`make team` (about 2 minutes), `make ui`, `make query Q=<name>`, `make notifications`, `make export-dashboards`, `make test`, `make clean` (deletes the demo's volumes).
 
 - `make test` needs the services from `make up`. For quick checks without Docker:
   `make parse lint format types` and `uv run pytest -m "not integration"`.
@@ -52,8 +54,10 @@ everything held back is kept, with the reason.
 | GraphDB | `publish.py`, `query.py` | `graphdb/`, `queries/` |
 | OpenMetadata | `catalog.py` | `openmetadata/` |
 | Messages about rejected rows | `notifications.py` | `notifications/` (local receiver) |
-| Dagster job | `definitions.py` | |
-| Run the job and report runs to OpenMetadata | `run.py` | |
+| The other team's copy of the graph | `team.py` | `queries/team/` |
+| Dashboards | `superset.py` | `superset/`, `dbt/models/reports/` |
+| Dagster jobs (`kg_demo_job`, `team_job`) | `definitions.py` | |
+| Run a job and report runs to OpenMetadata | `run.py` | |
 
 Changing one step often affects others:
 
@@ -63,6 +67,9 @@ Changing one step often affects others:
   Update the counts in the README. If a rule is relaxed, relax the matching SHACL shape too.
 - **New SHACL shape:** a named property shape with `sh:name`, `sh:severity` and `sh:message`, and a case in
   `tests/test_validation.py`. OpenMetadata tests pick it up automatically.
+- **New column in a team query or report view:** the dataset in `superset/assets/datasets/`. A new team query also
+  needs an entry in `TEAM_SOURCES` in `catalog.py`, for the lineage.
+- **Dashboard change:** in Superset, then `make export-dashboards`. `make up` replaces what was not exported.
 - **Seed change:** update the counts in the README, and the UUID in `queries/element_path.rq` if needed.
 
 ## Pitfalls already solved
@@ -83,6 +90,9 @@ Changing one step often affects others:
 - OpenMetadata keeps one label per glossary term and picks any language, so `catalog.py` sends English only.
 - `sqlglotc` is excluded in `pyproject.toml`: it has no Windows wheel for the sqlglot version that
   OpenMetadata pins.
+- Superset ignores `label_colors` for the two series of *Share of published and rejected rows*; it works for the
+  building names.
+- No shell scripts for the containers: git gives them Windows line ends, and then they do not start.
 - OpenMetadata resolves relative paths against its own package, so dbt artifact paths are absolute.
 - Keep `defer_table_reflect=True` in `ingestion.py`. Without it, dlt connects to the source database on
   import, and the Dagster code only loads when that database is running and seeded.

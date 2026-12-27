@@ -1,0 +1,42 @@
+slice_name: Elements by material
+description: null
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  viz_type: echarts_timeseries_bar
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  x_axis: material
+  metrics:
+  - expressionType: SQL
+    sqlExpression: COUNT(*)
+    hasCustomLabel: true
+    label: Elements
+    optionName: metric_elements
+  groupby: []
+  orientation: horizontal
+  row_limit: 100
+  show_value: true
+  show_legend: false
+  legendType: scroll
+  legendOrientation: top
+  rich_tooltip: true
+  y_axis_format: ',d'
+  color_scheme: supersetColors
+  truncate_metric: true
+  show_empty_columns: true
+  xAxisForceCategorical: true
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: name
+  sort_series_ascending: true
+  x_axis_sort: Elements
+  x_axis_sort_asc: true
+query_context: null
+cache_timeout: null
+uuid: 2eaef316-c9f7-5acb-8f9a-557e95c3c0fc
+version: 1.0.0
+dataset_uuid: e723a47f-75f5-573a-8510-04443c716318

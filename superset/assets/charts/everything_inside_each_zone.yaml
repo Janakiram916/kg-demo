@@ -1,0 +1,35 @@
+slice_name: Everything inside each zone
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  viz_type: table
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  query_mode: raw
+  all_columns:
+  - zone_type
+  - name
+  - building_name
+  - site_name
+  - spaces
+  - area
+  - elements
+  order_by_cols:
+  - '["site_name", true]'
+  - '["building_name", true]'
+  - '["zone_type", true]'
+  - '["name", true]'
+  row_limit: 1000
+  server_page_length: 10
+  page_length: 20
+  table_timestamp_format: '%Y-%m-%d %H:%M'
+  show_cell_bars: false
+  include_search: false
+query_context: null
+cache_timeout: null
+uuid: 242924c8-7d4a-594e-82ba-10433af3f151
+version: 1.0.0
+dataset_uuid: 5c960ef0-9083-5fbe-8e7f-979864f79cc7

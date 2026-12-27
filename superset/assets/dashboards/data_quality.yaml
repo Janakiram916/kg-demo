@@ -1,0 +1,245 @@
+dashboard_title: Data quality (internal)
+description: For the data team. Reads the warehouse directly.
+css: ''
+slug: data-quality
+certified_by: null
+certification_details: null
+published: true
+uuid: 7ee48ac5-0fe3-5312-a2ba-fea1cfb35b17
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    type: ROOT
+    id: ROOT_ID
+    children:
+    - GRID_ID
+  HEADER_ID:
+    type: HEADER
+    id: HEADER_ID
+    meta:
+      text: Data quality (internal)
+  GRID_ID:
+    type: GRID
+    id: GRID_ID
+    children:
+    - ROW-intro
+    - ROW-1
+    - ROW-2
+    - ROW-3
+    - ROW-4
+    parents:
+    - ROOT_ID
+  ROW-intro:
+    type: ROW
+    id: ROW-intro
+    children:
+    - MARKDOWN-intro
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  MARKDOWN-intro:
+    type: MARKDOWN
+    id: MARKDOWN-intro
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-intro
+    meta:
+      code: For the data team only. Shows what the data contract holds back, what was reported, and the
+        graph loads.
+      width: 12
+      height: 8
+  ROW-1:
+    type: ROW
+    id: ROW-1
+    children:
+    - CHART-published_rows
+    - CHART-rejected_rows
+    - CHART-problems
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-published_rows:
+    type: CHART
+    id: CHART-published_rows
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      chartId: 0
+      uuid: 0f686e92-6ab0-5071-9ad4-b5078fa437cd
+      sliceName: Published rows
+      width: 4
+      height: 20
+  CHART-rejected_rows:
+    type: CHART
+    id: CHART-rejected_rows
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      chartId: 0
+      uuid: f7b98a90-76ec-5480-8f43-8b675ffbfdf8
+      sliceName: Rejected rows
+      width: 4
+      height: 20
+  CHART-problems:
+    type: CHART
+    id: CHART-problems
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      chartId: 0
+      uuid: 5e419e87-12d9-544c-8a9b-f7ee76ece746
+      sliceName: Problems
+      width: 4
+      height: 20
+  ROW-2:
+    type: ROW
+    id: ROW-2
+    children:
+    - CHART-share_of_published_and_rejected_rows
+    - CHART-rows_per_table
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-share_of_published_and_rejected_rows:
+    type: CHART
+    id: CHART-share_of_published_and_rejected_rows
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    meta:
+      chartId: 0
+      uuid: a109385b-ae4c-5646-bdaf-9b5c3841c15a
+      sliceName: Share of published and rejected rows
+      width: 7
+      height: 45
+  CHART-rows_per_table:
+    type: CHART
+    id: CHART-rows_per_table
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    meta:
+      chartId: 0
+      uuid: 522d7308-6d82-5239-8fdb-1a1e8ec60414
+      sliceName: Rows per table
+      width: 5
+      height: 45
+  ROW-3:
+    type: ROW
+    id: ROW-3
+    children:
+    - CHART-rows_per_problem
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-rows_per_problem:
+    type: CHART
+    id: CHART-rows_per_problem
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    meta:
+      chartId: 0
+      uuid: 75092884-97b7-5136-8ddd-423f05ed1cb7
+      sliceName: Rows per problem
+      width: 12
+      height: 55
+  ROW-4:
+    type: ROW
+    id: ROW-4
+    children:
+    - CHART-last_notifications
+    - CHART-graph_loads
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-last_notifications:
+    type: CHART
+    id: CHART-last_notifications
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-4
+    meta:
+      chartId: 0
+      uuid: fcc60a32-677a-5515-8391-e9c8b36db7b7
+      sliceName: Last notifications
+      width: 7
+      height: 55
+  CHART-graph_loads:
+    type: CHART
+    id: CHART-graph_loads
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-4
+    meta:
+      chartId: 0
+      uuid: d947fb56-5a8e-56a2-b45f-7847b0b2e0b5
+      sliceName: Graph loads
+      width: 5
+      height: 55
+metadata:
+  color_scheme: supersetColors
+  label_colors: {}
+  cross_filters_enabled: true
+  filter_bar_orientation: HORIZONTAL
+  refresh_frequency: 0
+  expanded_slices: {}
+  timed_refresh_immune_slices: []
+  native_filter_configuration:
+  - id: NATIVE_FILTER-table_name
+    name: Table
+    type: NATIVE_FILTER
+    filterType: filter_select
+    description: ''
+    targets:
+    - column:
+        name: table_name
+      datasetUuid: f6991efd-486a-5ea1-8360-40fa18da2145
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    cascadeParentIds: []
+    controlValues:
+      multiSelect: true
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      inverseSelection: false
+      searchAllOptions: false
+      creatable: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+version: 1.0.0

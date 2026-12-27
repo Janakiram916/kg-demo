@@ -13,7 +13,7 @@ load_dotenv(ROOT / ".env")
 
 
 def connect(database: str) -> connection:
-    """Connect to the "SOURCE" or "WAREHOUSE" Postgres."""
+    """Connect to the "SOURCE", "WAREHOUSE" or "TEAM" Postgres."""
     return psycopg2.connect(
         host=os.environ[f"{database}_DB_HOST"],
         port=os.environ[f"{database}_DB_PORT"],

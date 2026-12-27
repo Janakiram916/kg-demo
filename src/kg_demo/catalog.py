@@ -171,6 +171,8 @@ def failed_rows_query(table: str, rule: Rule) -> str:
     deps=[
         ["silver", "rejected_rows"],
         ["ops", "notifications"],
+        ["reports", "row_counts"],
+        ["reports", "rejection_reasons"],
         *(["gold", f"bot_{t}"] for t in ENTITY_TYPES),
         *(["graphdb", name] for name in GRAPHS),
     ],
@@ -481,3 +483,37 @@ def openmetadata_graph_loads() -> None:
             graph_load_result(status, expected, stored, datetime.now(UTC)),
             {},
         )
+
+
+# The gold tables behind each table of the other team. The data goes through GraphDB, so
+# OpenMetadata cannot find this by itself.
+TEAM_SOURCES = {
+    "spaces": ["site", "building", "storey", "space"],
+    "elements": ["site", "building", "storey", "space", "element"],
+    "zone_contents": ["site", "building", "storey", "space", "element"],
+}
+
+
+@dg.asset(
+    key=["openmetadata", "dashboards"],
+    deps=[["team", "tables"]],
+    group_name="team",
+    kinds={"openmetadata", "superset"},
+)
+def openmetadata_dashboards() -> None:
+    """The tables of the other team and the Superset dashboards, with their lineage."""
+    om = OpenMetadata()
+    om.run("ingest", "team_postgres")
+    for table, sources in TEAM_SOURCES.items():
+        target = om.table_id(f"team_postgres.{os.environ['TEAM_DB_NAME']}.graph.{table}")
+        for source in sources:
+            edge = {
+                "fromEntity": {
+                    "id": om.table_id(warehouse_table(f"gold.bot_{source}")),
+                    "type": "table",
+                },
+                "toEntity": {"id": target, "type": "table"},
+                "lineageDetails": {"source": "Manual", "description": "Through GraphDB"},
+            }
+            om.call("PUT", "lineage", {"edge": edge})
+    om.run("ingest", "superset")

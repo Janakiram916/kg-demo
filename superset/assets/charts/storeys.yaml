@@ -1,0 +1,31 @@
+slice_name: Storeys
+description: null
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  viz_type: big_number_total
+  adhoc_filters:
+  - clause: WHERE
+    expressionType: SIMPLE
+    operator: ==
+    operatorId: EQUALS
+    subject: zone_type
+    comparator: storey
+  annotation_layers: []
+  extra_form_data: {}
+  metric:
+    expressionType: SQL
+    sqlExpression: COUNT(*)
+    hasCustomLabel: true
+    label: Storeys
+    optionName: metric_storeys
+  subheader: ''
+  y_axis_format: ',d'
+  header_font_size: 0.4
+  subheader_font_size: 0.125
+query_context: null
+cache_timeout: null
+uuid: de8b9070-9ed2-5863-ae60-7d43a070f521
+version: 1.0.0
+dataset_uuid: 5c960ef0-9083-5fbe-8e7f-979864f79cc7

@@ -25,6 +25,32 @@ services:
     volumes: [warehouse-data:/var/lib/postgresql/data]
     healthcheck: *pg-health
 
+  # The database of the other team, which knows only GraphDB.
+  team-db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: ${TEAM_DB_NAME:?}
+      POSTGRES_USER: ${TEAM_DB_USER:?}
+      POSTGRES_PASSWORD: ${TEAM_DB_PASSWORD:?}
+    ports: ["127.0.0.1:${TEAM_DB_PORT:?}:5432"]
+    volumes: [team-data:/var/lib/postgresql/data]
+    healthcheck: *pg-health
+
+  superset:
+    build: superset
+    environment:
+      ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:?}
+      ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?}
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?}
+      SCARF_ANALYTICS: "false"
+    ports: ["127.0.0.1:${SUPERSET_PORT:?}:8088"]
+    volumes: [superset-data:/app/superset_home]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8088/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
   # 10.8 is the last release line whose Free edition needs no licence file.
   graphdb:
     image: ontotext/graphdb:10.8.14
@@ -115,5 +141,7 @@ volumes:
   source-data:
   warehouse-data:
   graphdb-data:
+  team-data:
+  superset-data:
   om-db-data:
   om-search-data:

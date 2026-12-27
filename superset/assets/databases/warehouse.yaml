@@ -1,0 +1,13 @@
+# The password comes from .env.
+database_name: Warehouse (internal)
+sqlalchemy_uri: postgresql://dashboard_reader:XXXXXXXXXX@warehouse-db:5432/warehouse
+cache_timeout: 0
+expose_in_sqllab: true
+allow_run_async: false
+allow_ctas: false
+allow_cvas: false
+allow_dml: false
+allow_csv_upload: false
+extra: {}
+uuid: 0f061d8c-e411-5766-a333-defff918b59e
+version: 1.0.0

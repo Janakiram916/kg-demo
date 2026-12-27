@@ -1,0 +1,13 @@
+# The password comes from .env.
+database_name: Team database
+sqlalchemy_uri: postgresql://team:XXXXXXXXXX@team-db:5432/team
+cache_timeout: 0
+expose_in_sqllab: true
+allow_run_async: false
+allow_ctas: false
+allow_cvas: false
+allow_dml: false
+allow_csv_upload: false
+extra: {}
+uuid: 2c38c628-e598-597a-874d-3f68a05afc3e
+version: 1.0.0

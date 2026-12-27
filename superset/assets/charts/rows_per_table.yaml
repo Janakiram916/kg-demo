@@ -1,0 +1,29 @@
+slice_name: Rows per table
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  viz_type: table
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  query_mode: raw
+  all_columns:
+  - table_name
+  - total
+  - published
+  - rejected
+  order_by_cols:
+  - '["total", true]'
+  row_limit: 1000
+  server_page_length: 10
+  page_length: 10
+  table_timestamp_format: '%Y-%m-%d %H:%M'
+  show_cell_bars: false
+  include_search: false
+query_context: null
+cache_timeout: null
+uuid: 522d7308-6d82-5239-8fdb-1a1e8ec60414
+version: 1.0.0
+dataset_uuid: f6991efd-486a-5ea1-8360-40fa18da2145

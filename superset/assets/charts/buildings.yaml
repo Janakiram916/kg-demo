@@ -1,0 +1,31 @@
+slice_name: Buildings
+description: null
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  viz_type: big_number_total
+  adhoc_filters:
+  - clause: WHERE
+    expressionType: SIMPLE
+    operator: ==
+    operatorId: EQUALS
+    subject: zone_type
+    comparator: building
+  annotation_layers: []
+  extra_form_data: {}
+  metric:
+    expressionType: SQL
+    sqlExpression: COUNT(*)
+    hasCustomLabel: true
+    label: Buildings
+    optionName: metric_buildings
+  subheader: ''
+  y_axis_format: ',d'
+  header_font_size: 0.4
+  subheader_font_size: 0.125
+query_context: null
+cache_timeout: null
+uuid: bdb680ca-03e2-536a-90cf-ca4692adf1b2
+version: 1.0.0
+dataset_uuid: 5c960ef0-9083-5fbe-8e7f-979864f79cc7

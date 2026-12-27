@@ -1,10 +1,10 @@
 # Every recipe is a plain command, so it works from PowerShell and Git Bash alike.
-SERVICES := source-db warehouse-db graphdb openmetadata notifications
+SERVICES := source-db warehouse-db graphdb openmetadata notifications team-db superset
 
 export DAGSTER_HOME := $(CURDIR)/.dagster_home
 export PYTHONUTF8 := 1
 
-.PHONY: up down seed parse demo ui query notifications test lint format types pytest clean
+.PHONY: up down seed parse demo team ui query notifications export-dashboards test lint format types pytest clean
 
 .env: | .env.example
 	uv run --no-project python -c "import shutil; shutil.copy('.env.example', '.env')"
@@ -15,7 +15,8 @@ export PYTHONUTF8 := 1
 # Waiting on named services avoids --wait failing on the one-shot om-migrate job.
 up: .env
 	uv sync
-	docker compose up -d --wait --wait-timeout 600 $(SERVICES)
+	docker compose up -d --build --wait --wait-timeout 600 $(SERVICES)
+	uv run python -m kg_demo.superset
 
 down: .env
 	docker compose down
@@ -28,7 +29,11 @@ parse: .env
 	uv run --env-file .env dbt parse --quiet --project-dir dbt --profiles-dir dbt
 
 demo: seed parse .dagster_home/dagster.yaml
-	uv run python -m kg_demo.run
+	uv run python -m kg_demo.run kg_demo_job
+
+# The other team copies the knowledge graph to its own database, for its dashboard.
+team: parse .dagster_home/dagster.yaml
+	uv run python -m kg_demo.run team_job
 
 ui: parse .dagster_home/dagster.yaml
 	uv run dagster dev -m kg_demo.definitions
@@ -40,6 +45,10 @@ query: .env
 # The messages that the pipeline sent about rejected rows.
 notifications: .env
 	docker compose logs --no-log-prefix notifications
+
+# Saves changes made in Superset to superset/assets. Without this, the next make up replaces them.
+export-dashboards: .env
+	uv run python -m kg_demo.superset export
 
 # The tests load the Dagster code, which needs the dbt manifest. The checks then run side by side.
 test: parse

@@ -1,0 +1,25 @@
+slice_name: Rejected rows
+description: null
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  viz_type: big_number_total
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  metric:
+    expressionType: SQL
+    sqlExpression: SUM(rejected)
+    hasCustomLabel: true
+    label: Rejected rows
+    optionName: metric_rejected_rows
+  subheader: held back, with the reason
+  y_axis_format: ',d'
+  header_font_size: 0.4
+  subheader_font_size: 0.125
+query_context: null
+cache_timeout: null
+uuid: f7b98a90-76ec-5480-8f43-8b675ffbfdf8
+version: 1.0.0
+dataset_uuid: f6991efd-486a-5ea1-8360-40fa18da2145

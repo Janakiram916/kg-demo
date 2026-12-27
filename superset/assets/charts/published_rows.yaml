@@ -1,0 +1,25 @@
+slice_name: Published rows
+description: null
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  viz_type: big_number_total
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  metric:
+    expressionType: SQL
+    sqlExpression: SUM(published)
+    hasCustomLabel: true
+    label: Published rows
+    optionName: metric_published_rows
+  subheader: meet the data contract
+  y_axis_format: ',d'
+  header_font_size: 0.4
+  subheader_font_size: 0.125
+query_context: null
+cache_timeout: null
+uuid: 0f686e92-6ab0-5071-9ad4-b5078fa437cd
+version: 1.0.0
+dataset_uuid: f6991efd-486a-5ea1-8360-40fa18da2145

@@ -1,0 +1,26 @@
+# Catalogs the database of the other team, so that the lineage reaches its dashboard.
+source:
+  type: postgres
+  serviceName: team_postgres
+  serviceConnection:
+    config:
+      type: Postgres
+      hostPort: ${TEAM_DB_HOST}:${TEAM_DB_PORT}
+      username: ${TEAM_DB_USER}
+      authType:
+        password: ${TEAM_DB_PASSWORD}
+      database: ${TEAM_DB_NAME}
+  sourceConfig:
+    config:
+      type: DatabaseMetadata
+      schemaFilterPattern:
+        includes: ["^graph$"]
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: ${OM_API}
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

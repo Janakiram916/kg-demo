@@ -1,0 +1,25 @@
+slice_name: Problems
+description: null
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  viz_type: big_number_total
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  metric:
+    expressionType: SQL
+    sqlExpression: COUNT(DISTINCT problem)
+    hasCustomLabel: true
+    label: Problems
+    optionName: metric_problems
+  subheader: different rules broken
+  y_axis_format: ',d'
+  header_font_size: 0.4
+  subheader_font_size: 0.125
+query_context: null
+cache_timeout: null
+uuid: 5e419e87-12d9-544c-8a9b-f7ee76ece746
+version: 1.0.0
+dataset_uuid: f87e583d-e494-5b10-a717-4d94d0843d4b

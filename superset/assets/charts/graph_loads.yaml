@@ -1,0 +1,32 @@
+slice_name: Graph loads
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  viz_type: table
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  query_mode: raw
+  all_columns:
+  - loaded_at
+  - graph
+  - status
+  - expected_triples
+  - stored_triples
+  - size_bytes
+  - error
+  order_by_cols:
+  - '["loaded_at", false]'
+  row_limit: 1000
+  server_page_length: 10
+  page_length: 10
+  table_timestamp_format: '%Y-%m-%d %H:%M'
+  show_cell_bars: false
+  include_search: false
+query_context: null
+cache_timeout: null
+uuid: d947fb56-5a8e-56a2-b45f-7847b0b2e0b5
+version: 1.0.0
+dataset_uuid: a1ef0e8b-f813-59e9-b146-c9f352d95c88

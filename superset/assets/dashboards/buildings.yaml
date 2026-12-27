@@ -1,0 +1,306 @@
+dashboard_title: Buildings
+description: Made by another team, which knows only the knowledge graph.
+css: ''
+slug: buildings
+certified_by: null
+certification_details: null
+published: true
+uuid: a33c2e9b-2ba9-53b8-9183-306d19aad485
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    type: ROOT
+    id: ROOT_ID
+    children:
+    - GRID_ID
+  HEADER_ID:
+    type: HEADER
+    id: HEADER_ID
+    meta:
+      text: Buildings
+  GRID_ID:
+    type: GRID
+    id: GRID_ID
+    children:
+    - ROW-intro
+    - ROW-1
+    - ROW-2
+    - ROW-3
+    - ROW-4
+    parents:
+    - ROOT_ID
+  ROW-intro:
+    type: ROW
+    id: ROW-intro
+    children:
+    - MARKDOWN-intro
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  MARKDOWN-intro:
+    type: MARKDOWN
+    id: MARKDOWN-intro
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-intro
+    meta:
+      code: Made by another team. All data comes from the knowledge graph in GraphDB, so it shows only
+        published data.
+      width: 12
+      height: 8
+  ROW-1:
+    type: ROW
+    id: ROW-1
+    children:
+    - CHART-buildings
+    - CHART-storeys
+    - CHART-spaces
+    - CHART-elements
+    - CHART-total_area_m2
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-buildings:
+    type: CHART
+    id: CHART-buildings
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      chartId: 0
+      uuid: bdb680ca-03e2-536a-90cf-ca4692adf1b2
+      sliceName: Buildings
+      width: 2
+      height: 20
+  CHART-storeys:
+    type: CHART
+    id: CHART-storeys
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      chartId: 0
+      uuid: de8b9070-9ed2-5863-ae60-7d43a070f521
+      sliceName: Storeys
+      width: 2
+      height: 20
+  CHART-spaces:
+    type: CHART
+    id: CHART-spaces
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      chartId: 0
+      uuid: 1ad2d952-7402-5123-908f-8320a0259090
+      sliceName: Spaces
+      width: 2
+      height: 20
+  CHART-elements:
+    type: CHART
+    id: CHART-elements
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      chartId: 0
+      uuid: 89d7aade-7d40-516d-8d45-e6c595079f7c
+      sliceName: Elements
+      width: 3
+      height: 20
+  CHART-total_area_m2:
+    type: CHART
+    id: CHART-total_area_m2
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      chartId: 0
+      uuid: b5f9c864-8b9e-5306-9be4-611366da1f0f
+      sliceName: Total area (m²)
+      width: 3
+      height: 20
+  ROW-2:
+    type: ROW
+    id: ROW-2
+    children:
+    - CHART-area_per_storey_m2
+    - CHART-spaces_per_building
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-area_per_storey_m2:
+    type: CHART
+    id: CHART-area_per_storey_m2
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    meta:
+      chartId: 0
+      uuid: 16266259-af4c-59c8-8e2a-b2920b70803c
+      sliceName: Area per storey (m²)
+      width: 8
+      height: 50
+  CHART-spaces_per_building:
+    type: CHART
+    id: CHART-spaces_per_building
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    meta:
+      chartId: 0
+      uuid: afc2daea-216c-50c6-b491-f9eb3f5d5933
+      sliceName: Spaces per building
+      width: 4
+      height: 50
+  ROW-3:
+    type: ROW
+    id: ROW-3
+    children:
+    - CHART-elements_by_type
+    - CHART-elements_by_material
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-elements_by_type:
+    type: CHART
+    id: CHART-elements_by_type
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    meta:
+      chartId: 0
+      uuid: c8bb88e3-2ac2-58bf-bde9-f26eed89f5cb
+      sliceName: Elements by type
+      width: 4
+      height: 50
+  CHART-elements_by_material:
+    type: CHART
+    id: CHART-elements_by_material
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    meta:
+      chartId: 0
+      uuid: 2eaef316-c9f7-5acb-8f9a-557e95c3c0fc
+      sliceName: Elements by material
+      width: 8
+      height: 50
+  ROW-4:
+    type: ROW
+    id: ROW-4
+    children:
+    - CHART-everything_inside_each_zone
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-everything_inside_each_zone:
+    type: CHART
+    id: CHART-everything_inside_each_zone
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-4
+    meta:
+      chartId: 0
+      uuid: 242924c8-7d4a-594e-82ba-10433af3f151
+      sliceName: Everything inside each zone
+      width: 12
+      height: 60
+metadata:
+  color_scheme: supersetColors
+  label_colors:
+    Maple House: '#257de0'
+    Birch House: '#f47230'
+    Anchor House: '#00b894'
+    Spaces: '#257de0'
+    Elements: '#257de0'
+  cross_filters_enabled: true
+  filter_bar_orientation: HORIZONTAL
+  refresh_frequency: 0
+  expanded_slices: {}
+  timed_refresh_immune_slices: []
+  native_filter_configuration:
+  - id: NATIVE_FILTER-site_name
+    name: Site
+    type: NATIVE_FILTER
+    filterType: filter_select
+    description: ''
+    targets:
+    - column:
+        name: site_name
+      datasetUuid: 47651fab-31e6-5984-a163-532f9737abcd
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    cascadeParentIds: []
+    controlValues:
+      multiSelect: true
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      inverseSelection: false
+      searchAllOptions: false
+      creatable: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+  - id: NATIVE_FILTER-building_name
+    name: Building
+    type: NATIVE_FILTER
+    filterType: filter_select
+    description: ''
+    targets:
+    - column:
+        name: building_name
+      datasetUuid: 47651fab-31e6-5984-a163-532f9737abcd
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    cascadeParentIds:
+    - NATIVE_FILTER-site_name
+    controlValues:
+      multiSelect: true
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      inverseSelection: false
+      searchAllOptions: false
+      creatable: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+version: 1.0.0

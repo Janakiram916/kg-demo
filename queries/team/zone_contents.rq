@@ -1,0 +1,27 @@
+# Everything inside each site, building and storey, at any level
+# bot:containsZone is not in the data: GraphDB infers it, through all levels.
+PREFIX bot: <https://w3id.org/bot#>
+PREFIX demo: <https://example.org/demo#>
+
+SELECT ?id ?zone_type ?name ?building_name ?site_name
+       (COALESCE(?space_count, 0) AS ?spaces) (COALESCE(?total_area, 0.0) AS ?area)
+       (COALESCE(?element_count, 0) AS ?elements)
+WHERE {
+    VALUES (?class ?zone_type) { (bot:Site "site") (bot:Building "building") (bot:Storey "storey") }
+    ?zone a ?class ; demo:hasId ?id ; demo:name ?name .
+    # The question mark means: the zone itself or one that contains it.
+    ?site a bot:Site ; bot:containsZone? ?zone ; demo:name ?site_name .
+    OPTIONAL { ?building a bot:Building ; bot:containsZone? ?zone ; demo:name ?building_name }
+    OPTIONAL {
+        SELECT ?zone (COUNT(?space) AS ?space_count) (SUM(?space_area) AS ?total_area) WHERE {
+            ?zone bot:containsZone ?space .
+            ?space a bot:Space ; demo:area ?space_area .
+        } GROUP BY ?zone
+    }
+    OPTIONAL {
+        SELECT ?zone (COUNT(?element) AS ?element_count) WHERE {
+            ?zone bot:containsZone ?space .
+            ?space a bot:Space ; bot:containsElement ?element .
+        } GROUP BY ?zone
+    }
+}

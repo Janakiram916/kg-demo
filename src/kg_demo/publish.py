@@ -5,7 +5,7 @@ from typing import Any
 
 import dagster as dg
 import requests
-from rdflib import Graph
+from rdflib import Graph, Literal
 
 from kg_demo.semantic import DATA_FILE, ONTOLOGY_FILES
 from kg_demo.settings import ROOT, connect
@@ -63,15 +63,18 @@ class GraphDB:
     def delete_repository(self) -> None:
         self._call("DELETE", f"{self.server}/rest/repositories/{self.repository}")
 
-    def query(self, sparql: str) -> tuple[list[str], list[dict[str, str]]]:
-        """Return the column names and the rows of a SELECT query."""
+    def query(self, sparql: str) -> tuple[list[str], list[dict[str, Any]]]:
+        """Return the column names and the rows of a SELECT query. Numbers become Python numbers."""
         result = self._call(
             "POST",
             self.endpoint,
             data={"query": sparql},
             headers={"Accept": "application/sparql-results+json"},
         ).json()
-        rows = [{k: v["value"] for k, v in b.items()} for b in result["results"]["bindings"]]
+        rows = [
+            {k: Literal(v["value"], datatype=v.get("datatype")).toPython() for k, v in b.items()}
+            for b in result["results"]["bindings"]
+        ]
         return result["head"]["vars"], rows
 
     def replace_graph(self, name: str, graph: Graph) -> int:
@@ -89,7 +92,7 @@ class GraphDB:
     def count_triples(self, name: str) -> int:
         iri = GRAPH_BASE + name
         _, rows = self.query(f"select (count(*) as ?n) {{ graph <{iri}> {{ ?s ?p ?o }} }}")
-        return int(rows[0]["n"])
+        return rows[0]["n"]
 
 
 def turtle(graph: Graph) -> bytes:

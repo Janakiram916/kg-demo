@@ -1,0 +1,58 @@
+table_name: rejection_reasons
+main_dttm_col: null
+description: One row per rejected row and problem.
+offset: 0
+cache_timeout: null
+schema: reports
+sql: null
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+uuid: f87e583d-e494-5b10-a717-4d94d0843d4b
+metrics:
+- metric_name: count
+  verbose_name: Rows
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: table_name
+  verbose_name: Table
+  is_dttm: false
+  is_active: true
+  type: TEXT
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: id
+  verbose_name: Id
+  is_dttm: false
+  is_active: true
+  type: TEXT
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: problem
+  verbose_name: Problem
+  is_dttm: false
+  is_active: true
+  type: TEXT
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: 0f061d8c-e411-5766-a333-defff918b59e

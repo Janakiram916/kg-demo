@@ -1,0 +1,25 @@
+slice_name: Total area (m²)
+description: null
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  viz_type: big_number_total
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  metric:
+    expressionType: SQL
+    sqlExpression: SUM(area)
+    hasCustomLabel: true
+    label: Total area (m²)
+    optionName: metric_total_area_m²_
+  subheader: ''
+  y_axis_format: ',.0f'
+  header_font_size: 0.4
+  subheader_font_size: 0.125
+query_context: null
+cache_timeout: null
+uuid: b5f9c864-8b9e-5306-9be4-611366da1f0f
+version: 1.0.0
+dataset_uuid: 47651fab-31e6-5984-a163-532f9737abcd

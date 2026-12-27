@@ -1,0 +1,16 @@
+# Views for our own dashboard "Data quality" in Superset. They count what silver says and add no rules.
+models:
+  - name: row_counts
+    description: Published and rejected rows per table.
+    columns:
+      - {name: table_name, description: Silver table.}
+      - {name: total, description: All rows.}
+      - {name: published, description: Rows that meet the data contract.}
+      - {name: rejected, description: Rows that break at least one rule.}
+
+  - name: rejection_reasons
+    description: One row per rejected row and problem. A row with two problems appears twice.
+    columns:
+      - {name: table_name, description: Silver table with the row.}
+      - {name: id, description: Key of the row.}
+      - {name: problem, description: "The problem, as in rejection_reasons."}

@@ -24,7 +24,9 @@ def main() -> None:
     columns, rows = GraphDB().query(sparql)
 
     print(sparql.splitlines()[0].lstrip("# "), "\n")
-    table = [columns] + [[shorten(row.get(c, "-")) for c in columns] for row in rows[:MAX_ROWS]]
+    table = [columns] + [
+        [shorten(str(row.get(c, "-"))) for c in columns] for row in rows[:MAX_ROWS]
+    ]
     widths = [max(len(line[i]) for line in table) for i in range(len(columns))]
     table.insert(1, ["-" * width for width in widths])
     for line in table:

@@ -1,0 +1,42 @@
+slice_name: Rows per problem
+description: null
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  viz_type: echarts_timeseries_bar
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  x_axis: problem
+  metrics:
+  - expressionType: SQL
+    sqlExpression: COUNT(*)
+    hasCustomLabel: true
+    label: Rows
+    optionName: metric_rows
+  groupby: []
+  orientation: horizontal
+  row_limit: 100
+  show_value: true
+  show_legend: false
+  legendType: scroll
+  legendOrientation: top
+  rich_tooltip: true
+  y_axis_format: ',d'
+  color_scheme: supersetColors
+  truncate_metric: true
+  show_empty_columns: true
+  xAxisForceCategorical: true
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: name
+  sort_series_ascending: true
+  x_axis_sort: Rows
+  x_axis_sort_asc: true
+query_context: null
+cache_timeout: null
+uuid: 75092884-97b7-5136-8ddd-423f05ed1cb7
+version: 1.0.0
+dataset_uuid: f87e583d-e494-5b10-a717-4d94d0843d4b

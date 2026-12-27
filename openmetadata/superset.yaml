@@ -1,0 +1,29 @@
+# Catalogs the dashboards in Superset, with lineage from the tables of both databases.
+source:
+  type: superset
+  serviceName: superset
+  serviceConnection:
+    config:
+      type: Superset
+      hostPort: http://127.0.0.1:${SUPERSET_PORT}
+      connection:
+        provider: db
+        username: ${SUPERSET_ADMIN_USERNAME}
+        password: ${SUPERSET_ADMIN_PASSWORD}
+  sourceConfig:
+    config:
+      type: DashboardMetadata
+      includeDraftDashboard: false
+      lineageInformation:
+        dbServicePrefixes:
+          - warehouse_postgres.${WAREHOUSE_DB_NAME}
+          - team_postgres.${TEAM_DB_NAME}
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: ${OM_API}
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

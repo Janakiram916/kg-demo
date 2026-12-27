@@ -1,0 +1,11 @@
+# Every building element, with its type, material and the zones it is in
+PREFIX bot: <https://w3id.org/bot#>
+PREFIX demo: <https://example.org/demo#>
+
+SELECT ?id ?name ?element_type ?material ?space_name ?storey_name ?building_name ?site_name WHERE {
+    ?site bot:hasBuilding ?building ; demo:name ?site_name .
+    ?building bot:hasStorey ?storey ; demo:name ?building_name .
+    ?storey bot:hasSpace ?space ; demo:name ?storey_name .
+    ?space bot:containsElement ?element ; demo:name ?space_name .
+    ?element demo:hasId ?id ; demo:name ?name ; demo:elementType ?element_type ; demo:material ?material .
+}

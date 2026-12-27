@@ -1,0 +1,48 @@
+slice_name: Share of published and rejected rows
+description: null
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  viz_type: echarts_timeseries_bar
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  x_axis: table_name
+  metrics:
+  - expressionType: SQL
+    sqlExpression: SUM(published)
+    hasCustomLabel: true
+    label: Published
+    optionName: metric_published
+  - expressionType: SQL
+    sqlExpression: SUM(rejected)
+    hasCustomLabel: true
+    label: Rejected
+    optionName: metric_rejected
+  groupby: []
+  orientation: horizontal
+  row_limit: 100
+  show_value: false
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  rich_tooltip: true
+  y_axis_format: .0%
+  color_scheme: supersetColors
+  truncate_metric: true
+  show_empty_columns: true
+  xAxisForceCategorical: true
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: name
+  sort_series_ascending: true
+  stack: Stack
+  contributionMode: row
+  x_axis_sort_asc: false
+query_context: null
+cache_timeout: null
+uuid: a109385b-ae4c-5646-bdaf-9b5c3841c15a
+version: 1.0.0
+dataset_uuid: f6991efd-486a-5ea1-8360-40fa18da2145

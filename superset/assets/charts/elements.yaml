@@ -1,0 +1,25 @@
+slice_name: Elements
+description: null
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  viz_type: big_number_total
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  metric:
+    expressionType: SQL
+    sqlExpression: COUNT(*)
+    hasCustomLabel: true
+    label: Elements
+    optionName: metric_elements
+  subheader: ''
+  y_axis_format: ',d'
+  header_font_size: 0.4
+  subheader_font_size: 0.125
+query_context: null
+cache_timeout: null
+uuid: 89d7aade-7d40-516d-8d45-e6c595079f7c
+version: 1.0.0
+dataset_uuid: e723a47f-75f5-573a-8510-04443c716318

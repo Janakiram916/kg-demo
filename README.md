@@ -9,7 +9,8 @@ The source contains deliberate mistakes. A data contract in the
 [Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/latest/) (ODCS)
 says what good data looks like. Each layer has one task: bronze holds the data as ingested, silver marks
 every row with the rules it breaks, and gold holds only the rows that break none. Those continue to the
-graph. SHACL then checks that the graph was generated correctly.
+graph. SHACL then checks that the graph was generated correctly. Finally, another team builds a dashboard from
+the graph alone.
 
 All names and values are made up.
 
@@ -33,14 +34,20 @@ flowchart LR
     contract --> om
     onto[/Ontology/] -->|glossary| om
     wh -->|metadata, dbt results, rejected rows| om
+    subgraph team [Another team]
+        teamdb[(Its own Postgres)] --> buildings[Superset: Buildings]
+    end
+    graphdb -->|SPARQL| teamdb
+    wh -->|reports, ops| quality[Superset: Data quality, internal]
 ```
 
-Dagster runs all of it as one job, `kg_demo_job`. `make demo` then reports the run to OpenMetadata.
+Dagster runs our pipeline as the job `kg_demo_job` (`make demo`), and the copy of the other team as `team_job`
+(`make team`). Both commands then report the run to OpenMetadata.
 
 ## Prerequisites
 
 - Windows 11 (the only platform this was built and tested on)
-- Docker Desktop with at least 8 GB of memory; the services use about 5 GB
+- Docker Desktop with at least 8 GB of memory; the services use about 6 GB
 - [uv](https://docs.astral.sh/uv/) and GNU Make (`choco install make`)
 
 ## Quickstart
@@ -48,31 +55,36 @@ Dagster runs all of it as one job, `kg_demo_job`. `make demo` then reports the r
 ```
 make up
 make demo
+make team
 make ui
 ```
 
 The first `make up` takes about 6 minutes plus the image downloads, mostly to set up OpenMetadata.
-`make demo` takes 3 to 4 minutes. `make ui` keeps running until you press Ctrl+C.
+`make demo` takes about 6 minutes, `make team` about 2. `make ui` keeps running until you press Ctrl+C.
 
 | What | URL | Login |
 |---|---|---|
 | Dagster | http://localhost:3000 | none |
 | GraphDB Workbench (choose repository `bot-demo`) | http://localhost:7201 | none |
 | OpenMetadata | http://localhost:8585 | `admin@open-metadata.org` / `admin` |
+| Superset | http://localhost:8088 | `admin` / `admin` |
 | Source and warehouse Postgres | `127.0.0.1:5433` and `127.0.0.1:5434` | `demo` / `demo` |
+| Postgres of the other team | `127.0.0.1:5435` | `team` / `team` |
 
 | Command | What it does |
 |---|---|
 | `make up` / `make down` | Start / stop the services; stopping keeps the data |
 | `make seed` | Rebuild the source data only |
 | `make demo` | Seed the source and run the whole pipeline |
-| `make ui` | Open Dagster, including the history of `make demo` runs |
+| `make team` | Copy the graph to the database of the other team, for its dashboard |
+| `make ui` | Open Dagster, including the history of both jobs |
 | `make query Q=<name>` | Run a query from `queries/`; without a name it lists them |
 | `make notifications` | Print the messages that the pipeline sent about rejected rows |
+| `make export-dashboards` | Save changes made in Superset to `superset/assets/` |
 | `make test` | Lint, format, type checks and tests (needs `make up`) |
 | `make clean` | Delete this demo's containers, volumes and generated files |
 
-## Five-minute demo
+## Six-minute demo
 
 1. **The contract (1 min).** Open `contracts/building_data.odcs.yaml`. It is the only place where the
    rules are defined; the dbt filter is generated from it.
@@ -103,6 +115,9 @@ The first `make up` takes about 6 minutes plus the image downloads, mostly to se
    ![The data contract on silver.spaces in OpenMetadata](docs/images/openmetadata-contract.png)
 
    ![Lineage from the bronze tables to gold.bot_element](docs/images/openmetadata-lineage.png)
+
+6. **The dashboards (1 min).** In Superset, open *Buildings*. The team behind it knows only GraphDB, so every
+   number comes from the graph. *Data quality (internal)* shows our side: what was held back, and why.
 
 ## The data contract
 
@@ -197,6 +212,42 @@ table in Postgres, and *Pipeline Status* in OpenMetadata shows the failed run.
 
 ![The last graph loads in OpenMetadata](docs/images/openmetadata-graph-loads.png)
 
+## Dashboards
+
+Two dashboards in [Apache Superset](https://superset.apache.org/) show two kinds of reader:
+
+| Dashboard | For | Reads |
+|---|---|---|
+| *Buildings* | Another team | Its own Postgres, filled from GraphDB |
+| *Data quality (internal)* | The data team | `reports` and `ops` in the warehouse, with a user that can read nothing else |
+
+![The dashboard of the other team](docs/images/superset-buildings.png)
+
+**For the other team, the knowledge graph is the product.** It never touches our warehouse. `make team` runs each
+query in `queries/team/` and stores the result as the table with the same name:
+
+| Table | One row per |
+|---|---|
+| `spaces` | Space, with its area and the names of its storey, building and site |
+| `elements` | Element, with its type, material and the same names |
+| `zone_contents` | Site, building or storey, with everything inside it at any level. GraphDB infers this. |
+
+All tables are replaced together. If GraphDB cannot be reached or a query finds nothing, the job fails and the old
+data stays. In OpenMetadata, the lineage of *Buildings* goes back through these tables to gold.
+
+*Birch House, Level 1* has 9 spaces but no elements: all 72 of them break a rule. *Data quality* explains such
+gaps.
+
+![Our own dashboard about data quality](docs/images/superset-data-quality.png)
+
+**To change a dashboard,** edit it in Superset and run `make export-dashboards`, which writes it to
+`superset/assets/`. `make up` loads these files again and **replaces unsaved changes** to these two dashboards.
+Your own dashboards are not touched.
+
+**Why no Trino?** Trino joins several databases in one query. Here each dashboard reads one database, and Trino
+would not replace the copy from GraphDB, because it does not come with a SPARQL connector. It becomes useful when
+one dashboard has to join, for example, this team's tables with those of another team.
+
 ## Design choices
 
 - **`bot:containsElement`, not `bot:hasElement`.** BOT intends `hasElement` to be inferred from more
@@ -221,8 +272,8 @@ GraphDB holds the ontology. OpenMetadata gets a copy of its classes as the gloss
 English only, because it keeps one label per term. Links between classes such as `bot:hasStorey` are not
 part of the copy.
 
-`make demo` reports the last 20 Dagster runs, also when a run fails. Runs started in the Dagster UI appear
-after the next `make demo`.
+`make demo` and `make team` report the last 20 runs of their job, also when a run fails. Runs started in the
+Dagster UI appear after the next of these commands.
 
 ## Troubleshooting
 
@@ -232,6 +283,8 @@ after the next `make demo`.
 | `make up` times out or OpenMetadata is unhealthy | Check Docker's memory limit, then `docker compose logs om-migrate openmetadata`. Running `make up` again is safe. |
 | `The dbt executable 'dbt' was not found on PATH` | Start Dagster with `make ui`, not directly. |
 | Every database connection takes 2 seconds | Use `127.0.0.1` instead of `localhost` in `.env`. Windows tries IPv6 first. |
+| `make up` says `required variable ... is missing` | Your `.env` is older than `.env.example`. Copy the missing lines. |
+| *Buildings* shows errors instead of charts | Run `make team`, after `make demo`. |
 | An OpenMetadata step fails | Read the log in `output/openmetadata/`. |
 | OpenMetadata shows a *Warning* as *Failed* | Expected: it has no warning status. See the table of tests above. |
 | `No contract rules for ...` when running dbt | dbt gets the rules from Dagster. Use `make demo` instead of `dbt build`. |

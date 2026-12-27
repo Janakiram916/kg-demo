@@ -1,0 +1,10 @@
+# Every space, with its area and the zones it is in
+PREFIX bot: <https://w3id.org/bot#>
+PREFIX demo: <https://example.org/demo#>
+
+SELECT ?id ?name ?area ?storey_name ?building_name ?site_name WHERE {
+    ?site bot:hasBuilding ?building ; demo:name ?site_name .
+    ?building bot:hasStorey ?storey ; demo:name ?building_name .
+    ?storey bot:hasSpace ?space ; demo:name ?storey_name .
+    ?space demo:hasId ?id ; demo:name ?name ; demo:area ?area .
+}

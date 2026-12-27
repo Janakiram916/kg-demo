@@ -1,4 +1,4 @@
-"""Run the Dagster job, then report its runs to the Pipeline Status section of OpenMetadata."""
+"""Run a Dagster job, then report its runs to the Pipeline Status section of OpenMetadata."""
 
 import subprocess
 import sys
@@ -9,15 +9,13 @@ import dagster as dg
 from kg_demo.catalog import OpenMetadata
 from kg_demo.definitions import defs
 
-JOB = "kg_demo_job"
 DAGSTER_URL = "http://localhost:3000"
 RECENT_RUNS = 20
 STATUS = {"SUCCESS": "Successful", "FAILURE": "Failed", "CANCELED": "Failed", "SKIPPED": "Skipped"}
 
 
-def job_tasks() -> list[dict[str, Any]]:
+def job_tasks(job: dg.JobDefinition) -> list[dict[str, Any]]:
     """The steps of the job, each with the steps that follow it."""
-    job = defs.resolve_job_def(JOB)
     followers: dict[str, set[str]] = {node.name: set() for node in job.nodes}
     for step in followers:
         inputs = job.dependency_structure.input_to_upstream_outputs_for_node(step)
@@ -36,9 +34,10 @@ def execution(status: str, start: float | None, end: float | None) -> dict[str, 
     }
 
 
-def publish_runs() -> None:
+def publish_runs(name: str) -> None:
     """The job and its recent runs. A run is identified by its start time, so reruns replace it."""
-    tasks = job_tasks()
+    job = defs.resolve_job_def(name)
+    tasks = job_tasks(job)
     om = OpenMetadata()
     om.call(
         "PUT",
@@ -54,10 +53,10 @@ def publish_runs() -> None:
         "PUT",
         "pipelines",
         {
-            "name": JOB,
+            "name": name,
             "service": "dagster",
-            "description": "Source database to knowledge graph and catalog.",
-            "sourceUrl": f"{DAGSTER_URL}/locations/kg_demo.definitions/jobs/{JOB}",
+            "description": job.description,
+            "sourceUrl": f"{DAGSTER_URL}/locations/kg_demo.definitions/jobs/{name}",
             "tasks": tasks,
         },
     )
@@ -65,7 +64,7 @@ def publish_runs() -> None:
     # OpenMetadata refuses steps that the job no longer has.
     known = {task["name"] for task in tasks}
     with dg.DagsterInstance.get() as instance:
-        for record in instance.get_run_records(dg.RunsFilter(job_name=JOB), limit=RECENT_RUNS):
+        for record in instance.get_run_records(dg.RunsFilter(job_name=name), limit=RECENT_RUNS):
             run = record.dagster_run
             if not record.start_time:
                 continue
@@ -92,7 +91,8 @@ def publish_runs() -> None:
 
 
 if __name__ == "__main__":
-    command = ["dagster", "job", "execute", "-m", "kg_demo.definitions", "-j", JOB]
+    job_name = sys.argv[1]
+    command = ["dagster", "job", "execute", "-m", "kg_demo.definitions", "-j", job_name]
     exit_code = subprocess.run(command).returncode
-    publish_runs()  # Also after a failure, which is when the status matters most.
+    publish_runs(job_name)  # Also after a failure, which is when the status matters most.
     sys.exit(exit_code)
