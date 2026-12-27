@@ -19,9 +19,11 @@ map:Storey a rr:TriplesMap ;
         rr:predicate demo:name ;
         rr:objectMap [ rml:reference "name" ; rr:datatype xsd:string ]
     ] ;
+    # Deliberate mistake for the demo: the datatype must be xsd:decimal. The data in gold is correct,
+    # so only SHACL notices it.
     rr:predicateObjectMap [
         rr:predicate demo:elevation ;
-        rr:objectMap [ rml:reference "elevation" ; rr:datatype xsd:decimal ]
+        rr:objectMap [ rml:reference "elevation" ; rr:datatype xsd:string ]
     ] .
 
 # The parent points to the child.

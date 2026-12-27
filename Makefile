@@ -1,10 +1,10 @@
 # Every recipe is a plain command, so it works from PowerShell and Git Bash alike.
-SERVICES := source-db warehouse-db graphdb openmetadata
+SERVICES := source-db warehouse-db graphdb openmetadata notifications
 
 export DAGSTER_HOME := $(CURDIR)/.dagster_home
 export PYTHONUTF8 := 1
 
-.PHONY: up down seed parse demo ui query test lint format types pytest clean
+.PHONY: up down seed parse demo ui query notifications test lint format types pytest clean
 
 .env: | .env.example
 	uv run --no-project python -c "import shutil; shutil.copy('.env.example', '.env')"
@@ -36,6 +36,10 @@ ui: parse .dagster_home/dagster.yaml
 # Example: make query Q=storeys_below_threshold
 query: .env
 	uv run python -m kg_demo.query $(Q)
+
+# The messages that the pipeline sent about rejected rows.
+notifications: .env
+	docker compose logs --no-log-prefix notifications
 
 # The tests load the Dagster code, which needs the dbt manifest. The checks then run side by side.
 test: parse

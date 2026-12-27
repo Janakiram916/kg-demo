@@ -11,20 +11,29 @@ everything held back is kept, with the reason.
 
 - `contracts/building_data.odcs.yaml` (ODCS) is the only place that decides which rows are published. Do not
   add filters or data rules in dbt models.
-- Bronze has two tables per entity: the ingested one (dlt, never changed) and `*_checked` (dbt), which holds
-  all rows, typed, cleaned and marked with `rejection_reasons`. Only silver filters.
-- Never lose or fix a row: it is in silver or in `silver.rejected_rows`. A child of a rejected parent is
-  rejected too.
-- Bad source data never fails a dbt test or the pipeline. SHACL checks the graph generation, not the source
-  data; its failures are shown in OpenMetadata and do not stop the pipeline either.
-- Reruns must be idempotent. No table keeps history.
+- One task per layer. Bronze: the ingested tables (dlt, never changed). Silver: all rows, typed, cleaned and
+  marked with `rejection_reasons`. Gold: only the rows without reasons. Only gold filters.
+- Never lose or fix a row: every row is in silver, and the view `silver.rejected_rows` lists the bad ones. A
+  child of a rejected parent is rejected too.
+- Bad source data gives a warning in Dagster (`source_meets_contract`) and failed tests in OpenMetadata, and never
+  stops the pipeline. The gold tests are errors: they fail only if the filter is broken. SHACL checks the graph
+  generation, not the source data; its failures do not stop the pipeline either.
+- One text per problem, for example *Space without area*. `contract.py` builds it from the business names in the
+  contract, and it is the rejection reason, the test name and the message text. Test names say the problem.
+- The tests per contract rule come from `openmetadata_contract_results` in `catalog.py`, with all failed rows. Do
+  not write them in dbt: OpenMetadata shows dbt warnings as "Got 101 results, configured to warn if != 0".
+- Give every dbt test on a model a `name` and a `description`: OpenMetadata shows both.
+- Reruns must be idempotent. Only `ops.graph_loads` (one row per graph and run) and `ops.notifications` (one row per
+  change of the failed rows of a problem) keep history.
+- `mappings/bot_storey.rml.ttl` contains a deliberate mistake (elevation as text), so that SHACL finds something.
+  Do not fix it. `tests/test_mapping.py` expects it.
 - Only synthetic data: no real company names, internal URLs or secrets. The repository is public.
 - Keep it minimal: the simplest code that shows each step clearly.
 
 ## Commands
 
 `make up` (about 6 minutes on a fresh setup, plus image downloads), `make demo` (3 to 4 minutes),
-`make ui`, `make query Q=<name>`, `make test`, `make clean` (deletes the demo's volumes).
+`make ui`, `make query Q=<name>`, `make notifications`, `make test`, `make clean` (deletes the demo's volumes).
 
 - `make test` needs the services from `make up`. For quick checks without Docker:
   `make parse lint format types` and `uv run pytest -m "not integration"`.
@@ -42,6 +51,7 @@ everything held back is kept, with the reason.
 | SHACL and comparison with gold | `validation.py` | `shapes/bot_shapes.ttl` |
 | GraphDB | `publish.py`, `query.py` | `graphdb/`, `queries/` |
 | OpenMetadata | `catalog.py` | `openmetadata/` |
+| Messages about rejected rows | `notifications.py` | `notifications/` (local receiver) |
 | Dagster job | `definitions.py` | |
 | Run the job and report runs to OpenMetadata | `run.py` | |
 
@@ -64,11 +74,12 @@ Changing one step often affects others:
 - The GraphDB port is 7201, because 7200 is often taken by another instance. Leave that one alone.
 - The OpenMetadata server and `openmetadata-ingestion` versions must match (2.1.2).
 - dbt gets the contract rules through `--vars`, so `dbt build` only works through Dagster. `dbt parse` works
-  without them, because each `_checked` model names its parents in a `depends_on` comment.
+  without them, because each silver model names its parents in a `depends_on` comment.
 - The OpenMetadata profiler takes row counts from Postgres statistics, so `ANALYZE` must run before it.
   Without it, small tables show -1 rows.
 - The OpenMetadata Dagster connector is not used: it needs the Dagster UI running and stores every step as a
   separate run. `run.py` reads the run history directly, after the job, so that failed runs are reported too.
+- OpenMetadata has no warning status, so 11 tests on four silver tables are red on every run. That is intended.
 - OpenMetadata keeps one label per glossary term and picks any language, so `catalog.py` sends English only.
 - `sqlglotc` is excluded in `pyproject.toml`: it has no Windows wheel for the sqlglot version that
   OpenMetadata pins.

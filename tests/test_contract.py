@@ -21,6 +21,11 @@ def test_contract_is_valid_odcs_and_covers_every_table() -> None:
     assert [t["name"] for t in CONTRACT["schema"]] == TABLES
 
 
+def test_every_problem_has_its_own_text_within_a_table() -> None:
+    for table, rules in compile_rules(CONTRACT).items():
+        assert len({rule["problem"] for rule in rules}) == len(rules), table
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -40,16 +45,18 @@ def test_unsupported_rules_raise_an_error(change: dict[str, Any]) -> None:
 # and "gone" does not exist.
 ELEMENT = "id, 'E' as name, parent as space_id, parent as material_id"
 CASES = [
-    ("sites", "id, null::text as name", ["name is missing"]),
-    ("buildings", "id, 'B' as name, gone as site_id", ["site_id refers to"]),
-    ("buildings", "id, 'B' as name, rejected as site_id", ["site_id refers to"]),
+    ("sites", "id, null::text as name", ["Site without name"]),
+    ("buildings", "id, 'B' as name, gone as site_id", ["Building with a missing or rejected site"]),
+    ("buildings", "id, 'B' as name, rejected as site_id",
+     ["Building with a missing or rejected site"]),
     ("storeys", "id, 'S' as name, parent as building_id, null::numeric as elevation",
-     ["elevation is missing"]),
+     ["Storey without elevation"]),
     ("spaces", "id, 'R' as name, null::uuid as storey_id, -1.0 as area",
-     ["storey_id is missing", "area is not above 0"]),
-    ("spaces", "id, 'R' as name, parent as storey_id, 0.0 as area", ["area is not above 0"]),
+     ["Space without storey", "Space with area of 0 or less"]),
+    ("spaces", "id, 'R' as name, parent as storey_id, 0.0 as area",
+     ["Space with area of 0 or less"]),
     ("elements", f"{ELEMENT}, 'wal' as element_type",
-     ["element_type is not one of"]),
+     ["Element with unknown type"]),
     ("elements", f"{ELEMENT}, 'wall' as element_type",
      []),
 ]  # fmt: skip
@@ -58,7 +65,7 @@ CASES = [
 def reasons(table: str, rows: str) -> list[list[str]]:
     """Apply the rules of one table to a query, the way the dbt macro does."""
     cases = ", ".join(
-        f"case when {r['condition'].replace('PARENT', 'parents')} then '{r['reason']}' end"
+        f"case when {r['condition'].replace('PARENT', 'parents')} then '{r['problem']}' end"
         for r in compile_rules(CONTRACT)[table]
     )
     with connect("WAREHOUSE") as conn, conn.cursor() as cur:
@@ -66,7 +73,7 @@ def reasons(table: str, rows: str) -> list[list[str]]:
             "with ids as (select gen_random_uuid() as id, gen_random_uuid() as parent,"
             " gen_random_uuid() as gone, gen_random_uuid() as rejected),"
             " parents as (select parent as id, array[]::text[] as rejection_reasons from ids"
-            " union all select rejected, array['name is missing'] from ids),"
+            " union all select rejected, array['Building without name'] from ids),"
             f" r as ({rows}) select array_remove(array[{cases}]::text[], null) from r"
         )
         result = [row[0] for row in cur.fetchall()]
@@ -78,12 +85,11 @@ def reasons(table: str, rows: str) -> list[list[str]]:
 @pytest.mark.parametrize(("table", "columns", "expected"), CASES)
 def test_each_rule_finds_its_rows(table: str, columns: str, expected: list[str]) -> None:
     (found,) = reasons(table, f"select {columns} from ids")
-    assert len(found) == len(expected)
-    assert all(any(reason.startswith(e) for reason in found) for e in expected)
+    assert found == expected
 
 
 @pytest.mark.integration
 def test_every_row_that_shares_a_label_is_rejected() -> None:
     rows = "select gen_random_uuid() as id, label as name, parent as storey_id, 5.0 as area"
     found = reasons("spaces", f"{rows} from ids, unnest(array['A', 'A', 'B']) as label")
-    assert sorted(found) == [[], *[["storey_id and name are not unique"]] * 2]
+    assert sorted(found) == [[], *[["Duplicate space name in a storey"]] * 2]

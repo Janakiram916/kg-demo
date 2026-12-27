@@ -6,14 +6,17 @@ from dagster_dlt import DagsterDltResource
 
 from kg_demo.catalog import (
     openmetadata_contract,
+    openmetadata_contract_results,
     openmetadata_databases,
     openmetadata_dbt,
+    openmetadata_graph_loads,
     openmetadata_ontology,
     openmetadata_profiles,
-    openmetadata_rejected_rows,
+    openmetadata_sample_data,
     openmetadata_shacl_results,
 )
 from kg_demo.ingestion import bronze_tables, source_tables
+from kg_demo.notifications import notifications
 from kg_demo.publish import graphdb_data, graphdb_ontology
 from kg_demo.semantic import rdf_data
 from kg_demo.transformation import dbt_models, dbt_project
@@ -26,14 +29,17 @@ defs = dg.Definitions(
         dbt_models,
         rdf_data,
         validation_report,
+        notifications,
         graphdb_ontology,
         graphdb_data,
         openmetadata_databases,
         openmetadata_dbt,
         openmetadata_profiles,
         openmetadata_contract,
+        openmetadata_contract_results,
+        openmetadata_graph_loads,
         openmetadata_ontology,
-        openmetadata_rejected_rows,
+        openmetadata_sample_data,
         openmetadata_shacl_results,
     ],
     jobs=[

@@ -5,6 +5,5 @@ profile: kg_demo
 models:
   kg_demo:
     +persist_docs: {relation: true, columns: true}
-    bronze: {+schema: bronze, +materialized: table}
     silver: {+schema: silver, +materialized: table}
     gold: {+schema: gold, +materialized: table}

@@ -1,12 +1,27 @@
+# Gold holds only the silver rows that meet the contract. A failing test stops the run.
 models:
   - name: bot_site
     description: One row per site. Maps to the BOT class bot:Site (https://w3id.org/bot#Site).
+    data_tests:
+      - has_all_good_silver_rows_and_no_others:
+          name: all_good_sites_and_no_others
+          description: >-
+            Every one of the sites that meets the data contract is here, and no other. A failure means that the
+            filter from silver to gold is broken.
+          arguments: {silver: ref('sites')}
     columns:
       - {name: id, description: "Stable UUID without dashes (demo:hasId), also used in the entity IRI.", data_tests: [unique, not_null]}
       - {name: name, description: Site name (demo:name).}
 
   - name: bot_building
     description: One row per building. Maps to the BOT class bot:Building (https://w3id.org/bot#Building).
+    data_tests:
+      - has_all_good_silver_rows_and_no_others:
+          name: all_good_buildings_and_no_others
+          description: >-
+            Every one of the buildings that meets the data contract is here, and no other. A failure means that the
+            filter from silver to gold is broken.
+          arguments: {silver: ref('buildings')}
     columns:
       - {name: id, description: "Stable UUID without dashes (demo:hasId), also used in the entity IRI.", data_tests: [unique, not_null]}
       - {name: site_id, description: Parent site (bot:hasBuilding).}
@@ -14,6 +29,13 @@ models:
 
   - name: bot_storey
     description: One row per storey. Maps to the BOT class bot:Storey (https://w3id.org/bot#Storey).
+    data_tests:
+      - has_all_good_silver_rows_and_no_others:
+          name: all_good_storeys_and_no_others
+          description: >-
+            Every one of the storeys that meets the data contract is here, and no other. A failure means that the
+            filter from silver to gold is broken.
+          arguments: {silver: ref('storeys')}
     columns:
       - {name: id, description: "Stable UUID without dashes (demo:hasId), also used in the entity IRI.", data_tests: [unique, not_null]}
       - {name: building_id, description: Parent building (bot:hasStorey).}
@@ -22,6 +44,13 @@ models:
 
   - name: bot_space
     description: One row per space. Maps to the BOT class bot:Space (https://w3id.org/bot#Space).
+    data_tests:
+      - has_all_good_silver_rows_and_no_others:
+          name: all_good_spaces_and_no_others
+          description: >-
+            Every one of the spaces that meets the data contract is here, and no other. A failure means that the
+            filter from silver to gold is broken.
+          arguments: {silver: ref('spaces')}
     columns:
       - {name: id, description: "Stable UUID without dashes (demo:hasId), also used in the entity IRI.", data_tests: [unique, not_null]}
       - {name: storey_id, description: Parent storey (bot:hasSpace).}
@@ -30,6 +59,13 @@ models:
 
   - name: bot_element
     description: One row per building element. Maps to the BOT class bot:Element (https://w3id.org/bot#Element).
+    data_tests:
+      - has_all_good_silver_rows_and_no_others:
+          name: all_good_elements_and_no_others
+          description: >-
+            Every one of the elements that meets the data contract is here, and no other. A failure means that the
+            filter from silver to gold is broken.
+          arguments: {silver: ref('elements')}
     columns:
       - {name: id, description: "Stable UUID without dashes (demo:hasId), also used in the entity IRI.", data_tests: [unique, not_null]}
       - {name: space_id, description: Space that contains the element (bot:containsElement).}

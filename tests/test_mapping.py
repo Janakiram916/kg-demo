@@ -1,7 +1,5 @@
 """Run the real RML mappings against a tiny gold schema in a temporary database."""
 
-import os
-from collections.abc import Iterator
 from uuid import UUID
 
 import pytest
@@ -11,7 +9,6 @@ from kg_demo.semantic import BOT, DEMO, materialize
 from kg_demo.settings import connect, db_url
 
 DATA = Namespace("https://example.org/demo/data/")
-DATABASE = "kg_demo_test"
 SITE, BUILDING, STOREY, SPACE, ELEMENT = (UUID(int=n).hex for n in range(1, 6))
 TINY_GOLD = f"""
 create schema gold;
@@ -31,20 +28,11 @@ create table gold.bot_element as
 
 
 @pytest.fixture
-def graph(monkeypatch: pytest.MonkeyPatch) -> Iterator[Graph]:
-    admin = connect("WAREHOUSE")
-    admin.autocommit = True
-    with admin.cursor() as cur:
-        cur.execute(f"drop database if exists {DATABASE}")
-        cur.execute(f"create database {DATABASE}")
-    monkeypatch.setitem(os.environ, "WAREHOUSE_DB_NAME", DATABASE)
+def graph(empty_warehouse: None) -> Graph:
     with connect("WAREHOUSE") as conn, conn.cursor() as cur:
         cur.execute(TINY_GOLD)
     conn.close()
-    yield materialize(db_url("WAREHOUSE"))
-    with admin.cursor() as cur:
-        cur.execute(f"drop database {DATABASE} with (force)")
-    admin.close()
+    return materialize(db_url("WAREHOUSE"))
 
 
 @pytest.mark.integration
@@ -64,7 +52,8 @@ def test_mappings_produce_exactly_the_expected_triples(graph: Graph) -> None:
         (storey, RDF.type, BOT.Storey),
         (storey, DEMO.hasId, Literal(STOREY)),
         (storey, DEMO.name, Literal("Level 0")),
-        (storey, DEMO.elevation, Literal("0.00", datatype=XSD.decimal)),
+        # The deliberate mistake in the mapping: this should be a decimal.
+        (storey, DEMO.elevation, Literal("0.00")),
         (storey, BOT.hasSpace, space),
         (space, RDF.type, BOT.Space),
         (space, DEMO.hasId, Literal(SPACE)),

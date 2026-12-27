@@ -7,8 +7,8 @@
     {%- endif -%}
     array_remove(array[
         {%- for rule in rules.get(table, []) %}
-        {%- set condition = rule.condition.replace('PARENT', ref(rule.parent ~ '_checked') | string) if rule.parent else rule.condition %}
-        case when {{ condition }} then '{{ rule.reason | replace("'", "''") }}' end
+        {%- set condition = rule.condition.replace('PARENT', ref(rule.parent) | string) if rule.parent else rule.condition %}
+        case when {{ condition }} then '{{ rule.problem | replace("'", "''") }}' end
         {%- if not loop.last %},{% endif %}
         {%- endfor %}
     ]::text[], null)

@@ -103,6 +103,14 @@ services:
       timeout: 5s
       retries: 60
 
+  # Receives the notifications from the pipeline and prints them: make notifications
+  notifications:
+    image: python:3.12-alpine
+    command: python -u /receiver.py
+    ports: ["127.0.0.1:${NOTIFICATIONS_PORT:?}:8000"]
+    volumes: ["./notifications/receiver.py:/receiver.py:ro"]
+    init: true
+
 volumes:
   source-data:
   warehouse-data:

@@ -6,3 +6,4 @@ select
     materials.name as material_name
 from {{ ref('elements') }} as elements
 left join {{ ref('materials') }} as materials on elements.material_id = materials.id
+where cardinality(elements.rejection_reasons) = 0

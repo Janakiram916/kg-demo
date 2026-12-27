@@ -1,4 +1,4 @@
-"""Publish metadata, profiles, contract, ontology, rejected rows and test results."""
+"""Publish metadata, profiles, contract, ontology, sample data and test results."""
 
 import base64
 import os
@@ -14,14 +14,18 @@ import dagster as dg
 import requests
 from rdflib import BNode, Graph, Literal
 
-from kg_demo.contract import CONTRACT_FILE
+from kg_demo.contract import CONTRACT_FILE, Rule, compile_rules, load_contract
 from kg_demo.ingestion import TABLES
+from kg_demo.publish import GRAPHS
 from kg_demo.semantic import BOT, DATA_FILE, DEMO, ENTITY_TYPES, ONTOLOGY_FILES
 from kg_demo.settings import ROOT, connect
 from kg_demo.transformation import ARTIFACTS_DIR
 from kg_demo.validation import REPORT_FILE, REPORT_KEY, GraphCheck, check_graph, gold_ids
 
-TEST_DEFINITION = "shaclConformance"
+SHACL_TEST = "shaclConformance"
+CONTRACT_TEST = "dataContractRule"
+GRAPH_TEST = "graphLoad"
+DEFINITION = "testDefinition"
 SAMPLE_ROWS = 50
 GLOSSARY = "BuildingOntology"
 
@@ -50,6 +54,50 @@ class OpenMetadata:
     def table_id(self, fqn: str) -> str:
         return self.call("GET", f"tables/name/{quote(fqn)}")["id"]
 
+    def define_test(self, name: str, display_name: str, description: str, *parameters: str) -> None:
+        """A kind of test that this pipeline runs itself, outside OpenMetadata."""
+        self.call(
+            "PUT",
+            "dataQuality/testDefinitions",
+            {
+                "name": name,
+                "displayName": display_name,
+                "description": f"{description} Checked by the demo pipeline, outside OpenMetadata.",
+                "entityType": "TABLE",
+                "testPlatforms": ["Other"],
+                "parameterDefinition": [
+                    {"name": p, "dataType": "STRING", "required": True} for p in parameters
+                ],
+            },
+        )
+
+    def publish_test(
+        self,
+        table: str,
+        definition: str,
+        name: str,
+        description: str,
+        result: dict[str, Any],
+        parameters: dict[str, str],
+        display_name: str | None = None,
+    ) -> str:
+        """Create or update a test on a table, add its result, and return the id of the test."""
+        test_case = self.call(
+            "PUT",
+            "dataQuality/testCases",
+            {
+                "name": name,
+                "displayName": display_name,
+                "description": description,
+                "testDefinition": definition,
+                "entityLink": f"<#E::table::{table}>",
+                "parameterValues": [{"name": k, "value": v} for k, v in parameters.items()],
+            },
+        )
+        fqn = quote(test_case["fullyQualifiedName"])
+        self.call("POST", f"dataQuality/testCases/testCaseResults/{fqn}", result)
+        return test_case["id"]
+
     def run(self, workflow: str, config: str) -> None:
         """Run a workflow (ingest or profile) with a configuration from openmetadata/."""
         env = {
@@ -74,8 +122,22 @@ def warehouse_table(name: str) -> str:
     return f"warehouse_postgres.{os.environ['WAREHOUSE_DB_NAME']}.{name}"
 
 
+def check_result(total: int, failed: int, message: str, reported_at: datetime) -> dict[str, Any]:
+    """The OpenMetadata result of one test. Any failing row or entity marks it as failed."""
+    failed_pct = round(100 * failed / max(total, 1), 1)
+    return {
+        "timestamp": int(reported_at.timestamp() * 1000),
+        "testCaseStatus": "Failed" if failed else "Success",
+        "result": message,
+        "testResultValue": [{"name": "failed", "value": str(failed)}],
+        "passedRows": max(total - failed, 0),
+        "failedRows": failed,
+        "passedRowsPercentage": round(100 - failed_pct, 1),
+        "failedRowsPercentage": failed_pct,
+    }
+
+
 def shacl_test_result(check: GraphCheck, reported_at: datetime) -> dict[str, Any]:
-    """The OpenMetadata result for one check. Any failing entity marks the test as failed."""
     failed = len(check.failed)
     message = (
         f"{check.shape.severity}: {failed} of {check.entities} entities fail "
@@ -83,36 +145,41 @@ def shacl_test_result(check: GraphCheck, reported_at: datetime) -> dict[str, Any
     )
     if failed:
         message += ". Examples: " + ", ".join(check.failed[:5])
-    return {
-        "timestamp": int(reported_at.timestamp() * 1000),
-        "testCaseStatus": "Failed" if failed else "Success",
-        "result": message,
-        "testResultValue": [
-            {"name": "conformancePct", "value": str(check.conformance_pct)},
-            {"name": "violationCount", "value": str(failed)},
-        ],
-        "passedRows": max(check.entities - failed, 0),
-        "failedRows": failed,
-        "passedRowsPercentage": check.conformance_pct,
-        "failedRowsPercentage": round(100 - check.conformance_pct, 1),
-    }
+    return check_result(check.entities, failed, message, reported_at)
+
+
+def as_text(value: Any) -> str:
+    if isinstance(value, list):
+        return "; ".join(value)
+    return "" if value is None else str(value)
+
+
+def contract_message(total: int, failed: int, table: str) -> str:
+    if not failed:
+        return f"None of the {total} {table}."
+    held_back = "It is" if failed == 1 else "They are"
+    return f"{failed} of {total} {table}. {held_back} not published in gold."
+
+
+def failed_rows_query(table: str, rule: Rule) -> str:
+    problem = rule["problem"].replace("'", "''")
+    return f"select * from silver.{table} where '{problem}' = any(rejection_reasons) order by id"
 
 
 @dg.asset(
     key=["openmetadata", "databases"],
-    deps=[["silver", "rejected_rows"], *(["gold", f"bot_{t}"] for t in ENTITY_TYPES)],
+    deps=[
+        ["silver", "rejected_rows"],
+        ["ops", "notifications"],
+        *(["gold", f"bot_{t}"] for t in ENTITY_TYPES),
+        *(["graphdb", name] for name in GRAPHS),
+    ],
     group_name="catalog",
     kinds={"openmetadata"},
 )
 def openmetadata_databases() -> None:
     """Schemas, tables and columns of the warehouse."""
-    om = OpenMetadata()
-    om.run("ingest", "warehouse_postgres")
-
-    # The UI shows two levels by default, but bronze to gold takes three.
-    settings = om.call("GET", "system/settings/lineageSettings")
-    settings["config_value"]["upstreamDepth"] = 3
-    om.call("PUT", "system/settings", settings)
+    OpenMetadata().run("ingest", "warehouse_postgres")
 
 
 @dg.asset(
@@ -159,12 +226,94 @@ def openmetadata_contract() -> None:
                 "entityType": "table",
                 "objectName": table,
                 "mode": "replace",
-                # The rules run in dbt. Test cases in OpenMetadata would never get a result.
+                # openmetadata_contract_results creates them, with a result.
                 "createTestCases": "false",
             },
             data=CONTRACT_FILE.read_bytes(),
             headers={"Content-Type": "application/yaml"},
         )
+
+
+CONTRACT_RESULTS_KEY = dg.AssetKey(["openmetadata", "contract_results"])
+
+
+@dg.asset(
+    key=CONTRACT_RESULTS_KEY,
+    deps=[openmetadata_databases],
+    check_specs=[dg.AssetCheckSpec("source_meets_contract", asset=CONTRACT_RESULTS_KEY)],
+    group_name="catalog",
+    kinds={"openmetadata", "postgres"},
+)
+def openmetadata_contract_results() -> dg.MaterializeResult:
+    """One data quality test per contract rule, on its silver table, with the rows that break it."""
+    reported_at = datetime.now(UTC)
+    om = OpenMetadata()
+    om.define_test(
+        CONTRACT_TEST,
+        "Data contract rule",
+        "Counts the rows that break one rule of the data contract.",
+        "problem",
+    )
+    broken: dict[str, int] = {}
+    published = set()
+    with connect("WAREHOUSE") as conn, conn.cursor() as cur:
+        for table, rules in compile_rules(load_contract()).items():
+            cur.execute(f"select count(*) from silver.{table}")
+            ((total,),) = cur.fetchall()
+            for rule in rules:
+                problem = rule["problem"]
+                query = failed_rows_query(table, rule)
+                cur.execute(query)
+                columns = [column.name for column in cur.description or []]
+                rows = [[as_text(value) for value in row] for row in cur.fetchall()]
+                description = (
+                    "The data contract does not allow this. *Sample Data* shows every row with"
+                    " this problem, and *SQL Query* how to get them. Correct them in the source"
+                    " system: the next run checks them again."
+                )
+                if "parent" in rule:
+                    description += (
+                        f" Correct the row in {rule['parent']} first: the rows that refer to it"
+                        " then pass by themselves on the next run."
+                    )
+                message = contract_message(total, len(rows), table)
+                test_id = om.publish_test(
+                    warehouse_table(f"silver.{table}"),
+                    CONTRACT_TEST,
+                    problem,
+                    description,
+                    check_result(total, len(rows), message, reported_at),
+                    {"problem": problem},
+                )
+                published.add(test_id)
+                path = f"dataQuality/testCases/{test_id}"
+                # The body is stored as it is, so as JSON the query would keep its quotes.
+                json_type = {"Content-Type": "application/json"}
+                om.call("PUT", f"{path}/inspectionQuery", data=query, headers=json_type)
+                if rows:
+                    broken[problem] = len(rows)
+                    sample = {"columns": columns, "rows": rows}
+                    om.call("PUT", f"{path}/failedRowsSample", sample)
+                else:
+                    om.call("DELETE", f"{path}/failedRowsSample")
+    conn.close()
+
+    # A rule that is no longer in the contract must not keep its last result.
+    found = om.call("GET", "dataQuality/testCases", params={"limit": 1000, "fields": DEFINITION})
+    for test_case in found["data"]:
+        if test_case[DEFINITION]["name"] == CONTRACT_TEST and test_case["id"] not in published:
+            om.call("DELETE", f"dataQuality/testCases/{test_case['id']}?hardDelete=true")
+    return dg.MaterializeResult(
+        metadata={"rules": len(published), "broken_rules": len(broken)},
+        check_results=[
+            dg.AssetCheckResult(
+                check_name="source_meets_contract",
+                passed=not broken,
+                severity=dg.AssetCheckSeverity.WARN,
+                metadata=broken,
+            )
+        ],
+    )
 
 
 def english_ontology() -> Graph:
@@ -217,35 +366,46 @@ def openmetadata_ontology() -> dg.MaterializeResult:
     return dg.MaterializeResult(metadata={"terms": len(terms)})
 
 
+# The rows that OpenMetadata shows for each table. Of the rejected rows, those from every table and
+# with every combination of reasons come first. Long JSON is cut: Postgres has all of it.
+SAMPLES = {
+    "silver.rejected_rows": """
+        select table_name, id, rejection_reasons, record::text as record
+        from silver.rejected_rows
+        order by
+            row_number() over (partition by table_name, rejection_reasons order by id),
+            table_name, id
+    """,
+    "ops.notifications": """
+        select id, table_name, problem, failed_count, status, created_at, sent_at, error,
+            case when length(failed_rows::text) > 100 then left(failed_rows::text, 100) || ' ...'
+                else failed_rows::text end as failed_rows
+        from ops.notifications order by id desc
+    """,
+    "ops.graph_loads": "select * from ops.graph_loads order by loaded_at desc, graph",
+}
+
+
 @dg.asset(
-    key=["openmetadata", "rejected_rows"],
-    deps=[openmetadata_databases, ["silver", "rejected_rows"]],
+    key=["openmetadata", "sample_data"],
+    deps=[openmetadata_databases],
     group_name="catalog",
     kinds={"openmetadata", "postgres"},
 )
-def openmetadata_rejected_rows() -> dg.MaterializeResult:
-    """Examples of the rejected rows, as sample data of silver.rejected_rows."""
-    columns = ["table_name", "id", "rejection_reasons", "record"]
-    with connect("WAREHOUSE") as conn, conn.cursor() as cur:
-        # Rows from every table and with every combination of reasons come first.
-        cur.execute(
-            "select table_name, id::text, array_to_string(rejection_reasons, '; '), record::text"
-            " from silver.rejected_rows order by row_number() over"
-            " (partition by table_name, rejection_reasons order by id), table_name, id limit %s",
-            (SAMPLE_ROWS,),
-        )
-        rows = [list(row) for row in cur.fetchall()]
-        cur.execute(
-            "select table_name || ': ' || reason, count(*) from silver.rejected_rows,"
-            " unnest(rejection_reasons) as reason group by 1 order by 1"
-        )
-        reasons = dict(cur.fetchall())
-    conn.close()
-
+def openmetadata_sample_data() -> dg.MaterializeResult:
+    """Sample rows of the rejected rows, the notifications and the graph loads."""
     om = OpenMetadata()
-    table_id = om.table_id(warehouse_table("silver.rejected_rows"))
-    om.call("PUT", f"tables/{table_id}/sampleData", {"columns": columns, "rows": rows})
-    return dg.MaterializeResult(metadata=reasons)
+    metadata = {}
+    with connect("WAREHOUSE") as conn, conn.cursor() as cur:
+        for table, query in SAMPLES.items():
+            cur.execute(f"{query} limit {SAMPLE_ROWS}")
+            columns = [column.name for column in cur.description or []]
+            rows = [[as_text(value) for value in row] for row in cur.fetchall()]
+            sample = {"columns": columns, "rows": rows}
+            om.call("PUT", f"tables/{om.table_id(warehouse_table(table))}/sampleData", sample)
+            metadata[table] = len(rows)
+    conn.close()
+    return dg.MaterializeResult(metadata=metadata)
 
 
 @dg.asset(
@@ -261,45 +421,63 @@ def openmetadata_shacl_results() -> dg.MaterializeResult:
     reported_at = datetime.now(UTC)
 
     om = OpenMetadata()
-    om.call(
-        "PUT",
-        "dataQuality/testDefinitions",
-        {
-            "name": TEST_DEFINITION,
-            "displayName": "SHACL conformance",
-            "description": "Share of entities that conform to a SHACL shape. "
-            "Validated on the RDF graph by the demo pipeline, outside OpenMetadata.",
-            "entityType": "TABLE",
-            "testPlatforms": ["Other"],
-            "parameterDefinition": [
-                {"name": "shape", "dataType": "STRING", "required": True},
-                {"name": "severity", "dataType": "STRING", "required": True},
-            ],
-        },
+    om.define_test(
+        SHACL_TEST,
+        "SHACL conformance",
+        "Share of entities in the RDF graph that conform to a SHACL shape.",
+        "shape",
+        "severity",
     )
     for check in checks:
         shape = check.shape
-        table = warehouse_table(f"gold.bot_{shape.entity_type}")
-        test_case = om.call(
-            "PUT",
-            "dataQuality/testCases",
-            {
-                "name": shape.shape,
-                "displayName": f"Graph: {shape.title}",
-                "description": f"Check {shape.shape} on the generated graph "
-                f"(severity {shape.severity}). A failure points to the graph generation.",
-                "testDefinition": TEST_DEFINITION,
-                "entityLink": f"<#E::table::{table}>",
-                "parameterValues": [
-                    {"name": "shape", "value": shape.shape},
-                    {"name": "severity", "value": shape.severity},
-                ],
-            },
-        )
-        om.call(
-            "POST",
-            f"dataQuality/testCases/testCaseResults/{quote(test_case['fullyQualifiedName'])}",
+        om.publish_test(
+            warehouse_table(f"gold.bot_{shape.entity_type}"),
+            SHACL_TEST,
+            shape.shape,
+            f"Check {shape.shape} on the generated graph "
+            f"(severity {shape.severity}). A failure points to the graph generation.",
             shacl_test_result(check, reported_at),
+            {"shape": shape.shape, "severity": shape.severity},
+            display_name=f"Graph: {shape.title}",
         )
     status = Counter("failed" if check.failed else "passed" for check in checks)
     return dg.MaterializeResult(metadata={"test_cases": len(checks), **status})
+
+
+def graph_load_result(
+    status: str, expected: int, stored: int, reported_at: datetime
+) -> dict[str, Any]:
+    message = f"{stored:,} of {expected:,} triples are in GraphDB."
+    failed = abs(expected - stored) if status == "failed" else 0
+    return check_result(expected, failed, message, reported_at)
+
+
+@dg.asset(
+    key=["openmetadata", "graph_loads"],
+    deps=[openmetadata_databases],
+    group_name="catalog",
+    kinds={"openmetadata", "postgres"},
+)
+def openmetadata_graph_loads() -> None:
+    """One data quality test per named graph, on ops.graph_loads, for its last load."""
+    om = OpenMetadata()
+    om.define_test(
+        GRAPH_TEST, "Graph load", "Compares the triples in GraphDB with those generated."
+    )
+    with connect("WAREHOUSE") as conn, conn.cursor() as cur:
+        cur.execute(
+            "select distinct on (graph) graph, status, expected_triples, stored_triples"
+            " from ops.graph_loads order by graph, loaded_at desc"
+        )
+        loads = cur.fetchall()
+    conn.close()
+    for graph, status, expected, stored in loads:
+        om.publish_test(
+            warehouse_table("ops.graph_loads"),
+            GRAPH_TEST,
+            f"{graph.title()} graph not loaded completely",
+            "GraphDB must hold exactly the triples that the pipeline generated. *Sample Data* of"
+            " this table lists the last loads.",
+            graph_load_result(status, expected, stored, datetime.now(UTC)),
+            {},
+        )

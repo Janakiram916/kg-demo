@@ -1,5 +1,6 @@
-# The data contract: which rows may continue from bronze to silver, gold and the knowledge graph.
+# The data contract: which rows may continue from silver to gold and the knowledge graph.
 # Open Data Contract Standard 3.1.0. src/kg_demo/contract.py turns these rules into SQL.
+# The business names are used in the text for each problem, for example "Space without area".
 # Repeated columns are written out, because OpenMetadata does not read YAML anchors.
 apiVersion: v3.1.0
 kind: DataContract
@@ -9,15 +10,16 @@ version: 1.0.0
 status: active
 description:
   purpose: Building topology data that is complete and consistent enough to publish as a graph.
-  usage: Rows that break a rule are kept in silver.rejected_rows, together with the reasons.
+  usage: Silver keeps every row with the rules it breaks. Only rows that break none reach gold.
   limitations: Synthetic data for a demo.
 
 schema:
   - name: sites
+    businessName: Site
     physicalName: silver.sites
     logicalType: object
     physicalType: table
-    description: Sites that meet the contract.
+    description: Sites.
     properties:
       - name: id
         description: Stable UUID without dashes, also used in the entity IRI.
@@ -37,10 +39,11 @@ schema:
         physicalType: text
 
   - name: buildings
+    businessName: Building
     physicalName: silver.buildings
     logicalType: object
     physicalType: table
-    description: Buildings that meet the contract.
+    description: Buildings.
     properties:
       - name: id
         description: Stable UUID without dashes, also used in the entity IRI.
@@ -55,6 +58,7 @@ schema:
         physicalType: text
         required: true
       - name: site_id
+        businessName: site
         description: Site the building belongs to.
         logicalType: string
         physicalType: text
@@ -63,10 +67,11 @@ schema:
           - {type: foreignKey, to: sites.id}
 
   - name: storeys
+    businessName: Storey
     physicalName: silver.storeys
     logicalType: object
     physicalType: table
-    description: Storeys that meet the contract.
+    description: Storeys.
     properties:
       - name: id
         description: Stable UUID without dashes, also used in the entity IRI.
@@ -81,6 +86,7 @@ schema:
         physicalType: text
         required: true
       - name: building_id
+        businessName: building
         description: Building the storey belongs to.
         logicalType: string
         physicalType: text
@@ -94,10 +100,11 @@ schema:
         required: true
 
   - name: spaces
+    businessName: Space
     physicalName: silver.spaces
     logicalType: object
     physicalType: table
-    description: Spaces that meet the contract.
+    description: Spaces.
     properties:
       - name: id
         description: Stable UUID without dashes, also used in the entity IRI.
@@ -112,6 +119,7 @@ schema:
         physicalType: text
         required: true
       - name: storey_id
+        businessName: storey
         description: Storey the space belongs to.
         logicalType: string
         physicalType: text
@@ -127,6 +135,7 @@ schema:
           exclusiveMinimum: 0
     quality:
       - id: space_label_is_unique_in_storey
+        name: Duplicate space name in a storey
         description: A label may occur only once in a storey. All rows that share one are rejected.
         dimension: uniqueness
         metric: duplicateValues
@@ -135,10 +144,11 @@ schema:
         mustBe: 0
 
   - name: materials
+    businessName: Material
     physicalName: silver.materials
     logicalType: object
     physicalType: table
-    description: Materials that meet the contract.
+    description: Materials.
     properties:
       - name: id
         description: Stable UUID without dashes, also used in the entity IRI.
@@ -154,10 +164,11 @@ schema:
         required: true
 
   - name: elements
+    businessName: Element
     physicalName: silver.elements
     logicalType: object
     physicalType: table
-    description: Building elements that meet the contract.
+    description: Building elements.
     properties:
       - name: id
         description: Stable UUID without dashes, also used in the entity IRI.
@@ -172,6 +183,7 @@ schema:
         physicalType: text
         required: true
       - name: space_id
+        businessName: space
         description: Space that contains the element.
         logicalType: string
         physicalType: text
@@ -179,6 +191,7 @@ schema:
         relationships:
           - {type: foreignKey, to: spaces.id}
       - name: element_type
+        businessName: type
         description: Kind of building element.
         logicalType: string
         physicalType: text
@@ -192,6 +205,7 @@ schema:
               validValues: [wall, slab, window, door]
             mustBe: 0
       - name: material_id
+        businessName: material
         description: Main material of the element.
         logicalType: string
         physicalType: text

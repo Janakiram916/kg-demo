@@ -8,11 +8,36 @@ import requests
 from rdflib import Graph
 
 from kg_demo.semantic import DATA_FILE, ONTOLOGY_FILES
-from kg_demo.settings import ROOT
+from kg_demo.settings import ROOT, connect
 
 GRAPH_BASE = "https://example.org/demo/graph/"
+# The files in each named graph.
+GRAPHS = {"ontology": ONTOLOGY_FILES, "data": [DATA_FILE]}
 CONFIG_FILE = ROOT / "graphdb" / "repo-config.ttl"
 CONFIG_REPOSITORY = "bot-demo"
+
+DDL = """
+create schema if not exists ops;
+create table if not exists ops.graph_loads (
+    run_id text,
+    graph text,
+    status text not null,
+    expected_triples integer not null,
+    stored_triples integer,
+    size_bytes integer not null,
+    error text,
+    loaded_at timestamptz not null default now(),
+    primary key (run_id, graph)
+);
+comment on table ops.graph_loads is 'Every load of a named graph into GraphDB, good or failed.';
+comment on column ops.graph_loads.run_id is 'Dagster run.';
+comment on column ops.graph_loads.graph is 'Named graph: ontology or data.';
+comment on column ops.graph_loads.status is 'success: GraphDB holds all triples. Otherwise failed.';
+comment on column ops.graph_loads.expected_triples is 'Triples that the pipeline generated.';
+comment on column ops.graph_loads.stored_triples is 'Triples in GraphDB after the load.';
+comment on column ops.graph_loads.size_bytes is 'Size of the graph as Turtle.';
+comment on column ops.graph_loads.error is 'Why the load failed.';
+"""
 
 
 class GraphDB:
@@ -50,40 +75,81 @@ class GraphDB:
         return result["head"]["vars"], rows
 
     def replace_graph(self, name: str, graph: Graph) -> int:
-        """Replace a named graph (Graph Store Protocol PUT) and return its triple count."""
+        """Replace a named graph (Graph Store Protocol PUT) and return its new triple count."""
         iri = GRAPH_BASE + name
         self._call(
             "PUT",
             f"{self.endpoint}/rdf-graphs/service",
             params={"graph": iri},
-            data=graph.serialize(format="turtle", encoding="utf-8"),
+            data=turtle(graph),
             headers={"Content-Type": "text/turtle; charset=utf-8"},
         )
+        return self.count_triples(name)
+
+    def count_triples(self, name: str) -> int:
+        iri = GRAPH_BASE + name
         _, rows = self.query(f"select (count(*) as ?n) {{ graph <{iri}> {{ ?s ?p ?o }} }}")
-        stored = int(rows[0]["n"])
-        if stored != len(graph):
-            raise RuntimeError(f"{iri} holds {stored} triples, expected {len(graph)}")
-        return stored
+        return int(rows[0]["n"])
 
 
-def _publish(name: str, files: list[Any]) -> dg.MaterializeResult:
+def turtle(graph: Graph) -> bytes:
+    return graph.serialize(format="turtle", encoding="utf-8")
+
+
+def read_graph(name: str) -> Graph:
+    """What a named graph should hold."""
     graph = Graph()
-    for file in files:
+    for file in GRAPHS[name]:
         graph.parse(file)
-    graphdb = GraphDB()
-    graphdb.ensure_repository()
-    return dg.MaterializeResult(
-        metadata={"named_graph": GRAPH_BASE + name, "triples": graphdb.replace_graph(name, graph)}
-    )
+    return graph
+
+
+def record_load(
+    run_id: str, name: str, graph: Graph, stored: int | None, error: str | None
+) -> None:
+    with connect("WAREHOUSE") as conn, conn.cursor() as cur:
+        cur.execute(DDL)
+        cur.execute(
+            "insert into ops.graph_loads (run_id, graph, status, expected_triples, stored_triples,"
+            " size_bytes, error) values (%s, %s, %s, %s, %s, %s, %s)"
+            # Only when Dagster retries a step within the same run.
+            " on conflict (run_id, graph) do update set status = excluded.status,"
+            " stored_triples = excluded.stored_triples, error = excluded.error, loaded_at = now()",
+            (
+                run_id,
+                name,
+                "failed" if error else "success",
+                len(graph),
+                stored,
+                len(turtle(graph)),
+                error,
+            ),
+        )
+    conn.close()
+
+
+def load_graph(run_id: str, name: str) -> dg.MaterializeResult:
+    """Load a named graph into GraphDB, and record the outcome in ops.graph_loads."""
+    graph = read_graph(name)
+    try:
+        graphdb = GraphDB()
+        graphdb.ensure_repository()
+        stored = graphdb.replace_graph(name, graph)
+    except Exception as e:
+        record_load(run_id, name, graph, None, str(e))
+        raise
+    error = None if stored == len(graph) else "GraphDB does not hold exactly the expected triples"
+    record_load(run_id, name, graph, stored, error)
+    return dg.MaterializeResult(metadata={"named_graph": GRAPH_BASE + name, "triples": stored})
 
 
 @dg.asset(key=["graphdb", "ontology"], group_name="publish", kinds={"graphdb"})
-def graphdb_ontology() -> dg.MaterializeResult:
+def graphdb_ontology(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
     """BOT and the demo extension, as a named graph."""
-    return _publish("ontology", ONTOLOGY_FILES)
+    return load_graph(context.run_id, "ontology")
 
 
 @dg.asset(key=["graphdb", "data"], deps=[["rdf", "data"]], group_name="publish", kinds={"graphdb"})
-def graphdb_data() -> dg.MaterializeResult:
+def graphdb_data(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
     """All instance data that meets the contract, as a named graph."""
-    return _publish("data", [DATA_FILE])
+    return load_graph(context.run_id, "data")

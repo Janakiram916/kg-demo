@@ -1,46 +1,46 @@
-# The rules for these tables are in contracts/building_data.odcs.yaml. Bad source rows never fail a
-# test: they are in rejected_rows. A failing test means that the filter itself is broken.
+# Silver holds every row, good and bad. The contract in contracts/building_data.odcs.yaml decides which
+# rules a row breaks. openmetadata_contract_results in catalog.py reports the broken rules, not dbt.
 models:
   - name: rejected_rows
-    description: Every row that breaks the data contract, with the reasons. Replaced on each run.
+    description: View of every silver row that breaks the data contract, with the reasons.
     columns:
-      - {name: table_name, description: Silver table the row would belong to., data_tests: [not_null]}
-      - {name: id, description: Key of the row., data_tests: [unique, not_null]}
+      - {name: table_name, description: Silver table that holds the row.}
+      - {name: id, description: Key of the row.}
       - {name: rejection_reasons, description: Contract rules that the row breaks.}
       - {name: record, description: The cleaned row as JSON.}
 
   - name: sites
-    description: The sites that meet the data contract.
-    data_tests: [{meets_contract: {arguments: {table: sites}}}]
+    description: All sites, typed, cleaned, one row per id, with the contract rules that each row breaks.
     columns:
       - {name: id, data_tests: [unique, not_null]}
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}
 
   - name: buildings
-    description: The buildings that meet the data contract.
-    data_tests: [{meets_contract: {arguments: {table: buildings}}}]
+    description: All buildings, typed, cleaned, one row per id, with the contract rules that each row breaks.
     columns:
       - {name: id, data_tests: [unique, not_null]}
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}
 
   - name: storeys
-    description: The storeys that meet the data contract.
-    data_tests: [{meets_contract: {arguments: {table: storeys}}}]
+    description: All storeys, typed, cleaned, one row per id, with the contract rules that each row breaks.
     columns:
       - {name: id, data_tests: [unique, not_null]}
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}
 
   - name: spaces
-    description: The spaces that meet the data contract.
-    data_tests: [{meets_contract: {arguments: {table: spaces}}}]
+    description: All spaces, typed, cleaned, one row per id, with the contract rules that each row breaks.
     columns:
       - {name: id, data_tests: [unique, not_null]}
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}
 
   - name: materials
-    description: The materials that meet the data contract.
-    data_tests: [{meets_contract: {arguments: {table: materials}}}]
+    description: All materials, typed, cleaned, one row per id, with the contract rules that each row breaks.
     columns:
       - {name: id, data_tests: [unique, not_null]}
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}
 
   - name: elements
-    description: The elements that meet the data contract.
-    data_tests: [{meets_contract: {arguments: {table: elements}}}]
+    description: All elements, typed, cleaned, one row per id, with the contract rules that each row breaks.
     columns:
       - {name: id, data_tests: [unique, not_null]}
+      - {name: rejection_reasons, description: Contract rules that the row breaks. Empty for a good row.}

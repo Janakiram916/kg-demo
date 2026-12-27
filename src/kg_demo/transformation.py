@@ -23,7 +23,7 @@ class TransformationTranslator(DagsterDbtTranslator):
 
 @dbt_assets(manifest=dbt_project.manifest_path, dagster_dbt_translator=TransformationTranslator())
 def dbt_models(context: dg.AssetExecutionContext, dbt: DbtCliResource) -> Iterator[Any]:
-    # The rules mark every row in bronze. Silver publishes the good rows and sets the others aside.
+    # The rules mark every row in silver. Gold publishes only the good rows.
     rules = json.dumps({"contract_rules": compile_rules(load_contract())})
     build = dbt.cli(["build", "--vars", rules], context=context)
     yield from build.stream()

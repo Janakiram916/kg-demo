@@ -1,2 +1,15 @@
-select id, name from {{ ref('materials_checked') }}
-where cardinality(rejection_reasons) = 0
+with latest as (
+    {{ latest_by_id(source('bronze', 'materials')) }}
+),
+
+cleaned as (
+    select
+        id::text as id,
+        nullif(trim(name), '') as name
+    from latest
+)
+
+select
+    r.*,
+    {{ contract_violations('materials') }} as rejection_reasons
+from cleaned as r

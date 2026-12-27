@@ -1,2 +1,16 @@
-select id, name, city from {{ ref('sites_checked') }}
-where cardinality(rejection_reasons) = 0
+with latest as (
+    {{ latest_by_id(source('bronze', 'sites')) }}
+),
+
+cleaned as (
+    select
+        id::text as id,
+        nullif(trim(name), '') as name,
+        nullif(trim(city), '') as city
+    from latest
+)
+
+select
+    r.*,
+    {{ contract_violations('sites') }} as rejection_reasons
+from cleaned as r

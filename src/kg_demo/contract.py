@@ -1,4 +1,4 @@
-"""Turn the ODCS data contract into the SQL rules that mark each row in bronze.
+"""Turn the ODCS data contract into the SQL rules that mark each row in silver.
 
 Only the parts of ODCS that the contract uses are supported. Anything else raises an error, so that
 a rule in the contract is never silently ignored.
@@ -13,12 +13,21 @@ from kg_demo.settings import ROOT
 
 CONTRACT_FILE = ROOT / "contracts" / "building_data.odcs.yaml"
 
-# Parts that describe a table or column without restricting its rows. Bronze casts the types.
-DESCRIPTIVE = {"name", "description", "physicalName", "logicalType", "physicalType", "primaryKey"}
-RULE_INFO = {"id", "description", "dimension"}
+# Parts that describe a table or column without restricting its rows. Silver casts the types.
+DESCRIPTIVE = {
+    "name",
+    "businessName",
+    "description",
+    "physicalName",
+    "logicalType",
+    "physicalType",
+    "primaryKey",
+}
+RULE_INFO = {"id", "name", "description", "dimension"}
 
-# "reason", the SQL "condition" that a bad row "r" meets and, for relationships, the "parent" table,
-# whose checked version replaces PARENT in the condition.
+# "problem" says what is wrong with a bad row, for example "Space without area", and "condition" is
+# the SQL that a bad row "r" meets. Relationships also have the "parent" table, whose silver version
+# replaces PARENT in the condition.
 Rule = dict[str, str]
 
 
@@ -34,41 +43,42 @@ def compile_rules(contract: dict[str, Any]) -> dict[str, list[Rule]]:
 def _table_rules(table: dict[str, Any]) -> Iterator[Rule]:
     _only(table, DESCRIPTIVE | {"properties", "quality"}, table["name"])
     for column in table["properties"]:
-        yield from _column_rules(column, f"{table['name']}.{column['name']}")
+        where = f"{table['name']}.{column['name']}"
+        yield from _column_rules(column, table["businessName"], where)
     for check in table.get("quality", []):
         where = f"{table['name']}.{check.get('id')}"
-        arguments = _arguments(check, "duplicateValues", "properties", where)
-        yield _unique(arguments)
+        yield _unique(check["name"], _arguments(check, "duplicateValues", "properties", where))
 
 
-def _column_rules(column: dict[str, Any], where: str) -> Iterator[Rule]:
+def _column_rules(column: dict[str, Any], entity: str, where: str) -> Iterator[Rule]:
     rules = {"required", "unique", "logicalTypeOptions", "relationships", "quality"}
     _only(column, DESCRIPTIVE | rules, where)
     name = column["name"]
+    label = column.get("businessName", name)
     if column.get("required"):
-        yield {"reason": f"{name} is missing", "condition": f"r.{name} is null"}
+        yield {"problem": f"{entity} without {label}", "condition": f"r.{name} is null"}
     if column.get("unique"):
-        yield _unique([name])
+        yield _unique(f"Duplicate {entity.lower()} {label}", [name])
     options = column.get("logicalTypeOptions", {})
     _only(options, {"exclusiveMinimum"}, where)
     if "exclusiveMinimum" in options:
         minimum = options["exclusiveMinimum"]
         yield {
-            "reason": f"{name} is not above {minimum}",
+            "problem": f"{entity} with {label} of {minimum} or less",
             "condition": f"r.{name} <= {float(minimum)}",
         }
     for check in column.get("quality", []):
         values = _arguments(check, "invalidValues", "validValues", where)
         quoted = ", ".join("'" + str(value).replace("'", "''") + "'" for value in values)
         yield {
-            "reason": f"{name} is not one of {', '.join(map(str, values))}",
+            "problem": f"{entity} with unknown {label}",
             "condition": f"r.{name} not in ({quoted})",
         }
     for relationship in column.get("relationships", []):
         _only(relationship, {"type", "to"}, where)
         parent, key = relationship["to"].split(".")
         yield {
-            "reason": f"{name} refers to a missing or rejected row in {parent}",
+            "problem": f"{entity} with a missing or rejected {label}",
             "condition": f"r.{name} is not null"
             f" and not exists (select 1 from PARENT as p where p.{key} = r.{name}"
             " and cardinality(p.rejection_reasons) = 0)",
@@ -76,11 +86,11 @@ def _column_rules(column: dict[str, Any], where: str) -> Iterator[Rule]:
         }
 
 
-def _unique(columns: list[str]) -> Rule:
+def _unique(problem: str, columns: list[str]) -> Rule:
     partition = ", ".join(f"r.{column}" for column in columns)
     present = " and ".join(f"r.{column} is not null" for column in columns)
     return {
-        "reason": f"{' and '.join(columns)} {'is' if len(columns) == 1 else 'are'} not unique",
+        "problem": problem,
         "condition": f"{present} and count(*) over (partition by {partition}) > 1",
     }
 
